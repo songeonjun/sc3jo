@@ -10,7 +10,7 @@ const progress=(p,m)=>{$('#loadbar').style.width=Math.round(p*100)+'%';if(m)$('#
 
 /* ================= viewer ================= */
 C.Ion.defaultAccessToken=(window.CFG&&CFG.ionToken)||'';
-const viewer=new C.Viewer('cz',{baseLayer:false,baseLayerPicker:false,geocoder:false,homeButton:false,sceneModePicker:false,navigationHelpButton:false,animation:false,timeline:false,fullscreenButton:false,infoBox:false,selectionIndicator:false,shadows:!window.LITE,terrainShadows:window.LITE?C.ShadowMode.DISABLED:C.ShadowMode.ENABLED,msaaSamples:window.LITE?1:4});
+const viewer=new C.Viewer('cz',{baseLayer:false,baseLayerPicker:false,geocoder:false,homeButton:false,sceneModePicker:false,navigationHelpButton:false,animation:false,timeline:false,fullscreenButton:false,infoBox:false,selectionIndicator:false,shadows:false,terrainShadows:C.ShadowMode.DISABLED,msaaSamples:window.LITE?1:4});
 const LITE=!!window.LITE,PF=LITE?.4:1;
 const scene=viewer.scene,globe=scene.globe,camera=viewer.camera;
 scene.highDynamicRange=!LITE;scene.postProcessStages.fxaa.enabled=true;
@@ -54,7 +54,7 @@ setClock(14*3600);
 const CEN=C.Cartesian3.fromDegrees(T.center[0],T.center[1]);
 const circ=[];{const enu=C.Transforms.eastNorthUpToFixedFrame(CEN);for(let i=0;i<=128;i++){const a=i/128*2*Math.PI;const p=C.Matrix4.multiplyByPoint(enu,new C.Cartesian3(Math.cos(a)*T.radius,Math.sin(a)*T.radius,0),new C.Cartesian3());const cg=C.Cartographic.fromCartesian(p);circ.push(C.Math.toDegrees(cg.longitude),C.Math.toDegrees(cg.latitude))}}
 const circPos=C.Cartesian3.fromDegreesArray(circ);
-const MASK=scene.groundPrimitives.add(new C.GroundPrimitive({geometryInstances:new C.GeometryInstance({geometry:new C.PolygonGeometry({polygonHierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray([127.9,36.95,128.7,36.95,128.7,37.6,127.9,37.6]),[new C.PolygonHierarchy(circPos)])}),attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(new C.Color(0.03,0.05,0.09,0.62))}}),appearance:new C.PerInstanceColorAppearance({flat:true,translucent:true})}));
+const MASK=scene.groundPrimitives.add(new C.GroundPrimitive({geometryInstances:new C.GeometryInstance({geometry:new C.PolygonGeometry({polygonHierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray([127.9,36.95,128.7,36.95,128.7,37.6,127.9,37.6]),[new C.PolygonHierarchy(circPos)])}),attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(new C.Color(0.03,0.05,0.09,0.62))}}),appearance:new C.PerInstanceColorAppearance({flat:true,translucent:true})}));MASK.show=false;
 viewer.entities.add({polyline:{positions:circPos,clampToGround:true,width:8,material:new C.Color(1,1,1,0.18)}});
 viewer.entities.add({polyline:{positions:circPos,clampToGround:true,width:2.5,material:new C.Color(1,1,1,0.85)}});
 
@@ -79,8 +79,8 @@ B.forEach((b,i)=>{const pos=C.Cartesian3.fromDegreesArray(b.p.flat());const hous
   const pts=v;const geom=new C.Geometry({attributes:{position:new C.GeometryAttribute({componentDatatype:C.ComponentDatatype.DOUBLE,componentsPerAttribute:3,values:new Float64Array(pos3)}),normal:new C.GeometryAttribute({componentDatatype:C.ComponentDatatype.FLOAT,componentsPerAttribute:3,values:new Float32Array(nor)})},indices:new Uint16Array([...Array(pos3.length/3).keys()]),primitiveType:C.PrimitiveType.TRIANGLES,boundingSphere:C.BoundingSphere.fromPoints(pts)});
   roofInst.push(new C.GeometryInstance({id:'r'+i,geometry:geom,attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(b.rc)}}))}
  else{try{roofInst.push(new C.GeometryInstance({id:'r'+i,geometry:new C.PolygonGeometry({polygonHierarchy:new C.PolygonHierarchy(pos),height:b.g+wallH,extrudedHeight:b.g+wallH+.35,vertexFormat:C.PerInstanceColorAppearance.VERTEX_FORMAT}),attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(b.u.includes('창고')||b.u.includes('동.식물')?C.Color.fromCssColorString('#aab4bc'):C.Color.fromCssColorString('#cfcac0'))}}))}catch(e){}}});
-const wallPrim=scene.primitives.add(new C.Primitive({geometryInstances:wallInst,appearance:new C.PerInstanceColorAppearance({translucent:false,closed:true}),shadows:C.ShadowMode.ENABLED}));
-const roofPrim=scene.primitives.add(new C.Primitive({geometryInstances:roofInst,appearance:new C.PerInstanceColorAppearance({translucent:false,closed:false,faceForward:true}),shadows:C.ShadowMode.ENABLED,asynchronous:false}));
+const wallPrim=scene.primitives.add(new C.Primitive({geometryInstances:wallInst,appearance:new C.PerInstanceColorAppearance({translucent:false,closed:true}),shadows:C.ShadowMode.DISABLED}));
+const roofPrim=scene.primitives.add(new C.Primitive({geometryInstances:roofInst,appearance:new C.PerInstanceColorAppearance({translucent:false,closed:false,faceForward:true}),shadows:C.ShadowMode.DISABLED,asynchronous:false}));
 let bState=new Array(B.length).fill(0);
 function colorBuildings(thr){if(!wallPrim.ready)return;B.forEach((b,i)=>{const s=thr<=5&&b.f&&b.f>=thr?1:0;if(s===bState[i])return;bState[i]=s;const a=wallPrim.getGeometryInstanceAttributes('b'+i);if(a)a.color=C.ColorGeometryInstanceAttribute.toValue(s?C.Color.fromCssColorString('#ff5a6a'):b.wc);const r=roofPrim.ready&&roofPrim.getGeometryInstanceAttributes('r'+i);if(r)r.color=C.ColorGeometryInstanceAttribute.toValue(s?C.Color.fromCssColorString('#d92d44'):(b.house?b.rc:C.Color.fromCssColorString('#cfcac0')))})}
 
@@ -136,7 +136,7 @@ function drtStats(M,t){const done=M.calls.filter(c=>(c.pick!=null&&c.pick<=t)||(
 const vehEnts=[];
 function buildVehEnts(M){vehEnts.forEach(e=>{viewer.entities.remove(e.model);viewer.entities.remove(e.tr);viewer.entities.remove(e.glow)});vehEnts.length=0;
  M.vehs.forEach((v,i)=>{const key=v.z.startsWith('서부')?'west':'south';const st={pos:C.Cartesian3.fromDegrees(T0P[0],T0P[1],0),ori:C.Transforms.headingPitchRollQuaternion(C.Cartesian3.fromDegrees(T0P[0],T0P[1]),new C.HeadingPitchRoll(0,0,0)),pts:[]};
-  const model=viewer.entities.add({position:new C.CallbackProperty(()=>st.pos,false),orientation:new C.CallbackProperty(()=>st.ori,false),model:{uri:MODELS[key],minimumPixelSize:34,maximumScale:60,heightReference:C.HeightReference.CLAMP_TO_GROUND,shadows:C.ShadowMode.ENABLED,silhouetteColor:C.Color.WHITE.withAlpha(.6),silhouetteSize:1},
+  const model=viewer.entities.add({position:new C.CallbackProperty(()=>st.pos,false),orientation:new C.CallbackProperty(()=>st.ori,false),model:{uri:MODELS[key],minimumPixelSize:34,maximumScale:60,heightReference:C.HeightReference.CLAMP_TO_GROUND,shadows:C.ShadowMode.DISABLED,silhouetteColor:C.Color.WHITE.withAlpha(.6),silhouetteSize:1},
    label:{...LBL,text:v.n+' DRT',font:'700 13px "Noto Sans KR"',fillColor:C.Color.fromCssColorString(v.col),pixelOffset:new C.Cartesian2(0,-34)},properties:{kind:'veh',i}});
   const pos=new C.CallbackProperty(()=>st.pts.length>1?st.pts:[st.pos,st.pos],false);
   const glow=viewer.entities.add({polyline:{positions:pos,width:16,arcType:C.ArcType.NONE,material:new C.PolylineGlowMaterialProperty({glowPower:.25,color:C.Color.fromCssColorString(v.col).withAlpha(.55)})}});
@@ -147,7 +147,7 @@ function updateVeh(t){vehEnts.forEach(e=>{const a=vehAt(e.v,t);e.st.pos=C.Cartes
 
 /* ================= flood water (shoreline-height surfaces, animated water material) ================= */
 progress(.7,'범람 수면을 지형에 맞추는 중…');
-const waterMat=()=>new C.Material({fabric:{type:'Water',uniforms:{baseWaterColor:new C.Color(0.40,0.33,0.22,0.86),blendColor:new C.Color(0.30,0.36,0.30,0.9),normalMap:C.buildModuleUrl('Assets/Textures/waterNormals.jpg'),frequency:1800,animationSpeed:0.012,amplitude:6,specularIntensity:0.55,fadeFactor:1}}});
+const waterMat=()=>new C.Material({fabric:{type:'Water',uniforms:{baseWaterColor:new C.Color(0.18,0.35,0.39,0.86),blendColor:new C.Color(0.16,0.32,0.34,0.9),normalMap:C.buildModuleUrl('Assets/Textures/waterNormals.jpg'),frequency:1800,animationSpeed:0.012,amplitude:6,specularIntensity:0.55,fadeFactor:1}}});
 const WATER={};
 {const levels=['5','4','3','2','1'];const req=[],meta=[];
  for(const k of levels)for(const poly of T.flood[k]||[]){const o=poly[0],step=Math.max(1,Math.floor(o.length/40));const ids=[];for(let i=0;i<o.length;i+=step){ids.push(req.length);req.push(C.Cartographic.fromDegrees(o[i][0],o[i][1]))}meta.push({k,poly,ids})}
@@ -187,7 +187,7 @@ function panel(){if(S.scene==='intro'){$('#pin').innerHTML=`<h1>판운리를 뺀
  <div id="k"></div><div class="fig"><svg id="ch"></svg></div><ul class="log" id="lg"></ul>
  <p class="note">수면 높이 = 범람 범위 가장자리의 실제 지형 고도. 범람 범위는 범람지도 등급을 강 쪽부터 드러내는 단순화. 강우는 가상 시나리오.</p>`;
  seg('#sSc','s',S.flood.sc,v=>{S.flood.sc=v;FS=floodSeries(v);aff.clear();resetLog();drawChart();frame(true)})}}
-function legend(){const L=EXT[S.scene]?EXT[S.scene].legend:S.scene==='drt'?[...ZN.map(z=>[ZC[z],z+' DRT','']),['#ffffff','T0 대합실','dot']]:S.scene==='flood'?[['#8a7350','범람 수면 (200년 빈도)',''],['#ff5a6a','잠긴 건물','dot']]:[['#ffffff','분석 범위 (판운리 제외)',''],['#e0a83a','농업 센서','dot'],['#b87a3a','건조·선별시설','dot'],['#ff4fa3','DRT 호출벨','dot']];
+function legend(){const L=EXT[S.scene]?EXT[S.scene].legend:S.scene==='drt'?[...ZN.map(z=>[ZC[z],z+' DRT','']),['#ffffff','T0 대합실','dot']]:S.scene==='flood'?[['#2f5a63','범람 수면 (200년 빈도)',''],['#ff5a6a','잠긴 건물','dot']]:[['#ffffff','분석 범위 (판운리 제외)',''],['#e0a83a','농업 센서','dot'],['#b87a3a','건조·선별시설','dot'],['#ff4fa3','DRT 호출벨','dot']];
  $('#legend').innerHTML=L.map(([c,t,k])=>`<div><i class="${k}" style="background:${c}"></i>${t}</div>`).join('')+'<div style="color:#9aabc4">건물 높이: 건축물대장 층수</div>'}
 let chX=null;
 function drawChart(){const s=$('#ch');if(!s)return;const w=s.clientWidth||340,h=s.clientHeight||140,pl=30,pr=26,pt=8,pb=20,iw=w-pl-pr,ih=h-pt-pb;let o='';
@@ -226,7 +226,7 @@ function frame(force){const t=S.t;setClock(S.scene==='intro'?t:t);
  if(drt){updateVeh(t);const pul=(performance.now()%1400)/1400;for(const c of M.calls)if(c.dir==='in'&&c.t<=t&&!(c.pick<=t)){const p=pulse[c.b].billboard;p.show=true;p.width=30+pul*70;p.height=30+pul*70;p.color=C.Color.WHITE.withAlpha(1-pul)}}
  let rainV=0,thr=99;if(fl){const x=FS[clamp(Math.floor(t/600),0,FS.length-1)];rainV=x.rain;thr=thrOf(x.L);setWater(x.L)}else setWater(0);
  colorBuildings(fl?thr:99);RAIN=rainV;const rk=clamp(rainV/60,0,1);
- scene.fog.density=1.6e-4+rk*9e-4;globe.atmosphereBrightnessShift=-rk*.35;globe.atmosphereSaturationShift=-rk*.5;scene.skyAtmosphere.brightnessShift=-rk*.45;scene.skyAtmosphere.saturationShift=-rk*.6;viewer.shadowMap.darkness=.45+rk*.4;
+ scene.fog.density=1.6e-4+rk*9e-4;globe.atmosphereBrightnessShift=-rk*.35;globe.atmosphereSaturationShift=-rk*.5;scene.skyAtmosphere.brightnessShift=-rk*.45;scene.skyAtmosphere.saturationShift=-rk*.6;
  const now=performance.now();if(force||now-lastUI>150){lastUI=now;ui()}}
 function ui(){$('#clock').textContent=hhmm(S.t);$('#tr').value=S.t;moveCur();if(!$('#k'))return;
  if(S.scene==='drt'){const s=drtStats(M,S.t);$('#k').innerHTML=kp([[`${s.done}<small> / ${s.called}</small>`,'태운 호출 / 들어온 호출'],[`${(s.wait/60).toFixed(1)}분`,`평균 대기 · 최대 ${Math.round(s.maxw/60)}분`,s.maxw>3600?'warn':''],[`${s.moving}<small> / ${M.vehs.length}대</small>`,'지금 달리는 차량'],[`${Math.round(s.km)}km`,'누적 운행 거리']])}
@@ -234,9 +234,11 @@ function ui(){$('#clock').textContent=hhmm(S.t);$('#tr').value=S.t;moveCur();if(
  else if(EXT[S.scene]&&EXT[S.scene].kpi){const k=$('#k'),hh=EXT[S.scene].kpi(S.t);if(k._h!==hh){k.innerHTML=hh;k._h=hh}}
  renderLog(S.playing)}
 let lastTs=performance.now();
+/* 가까이 볼수록 느리게: 영상처럼 차·물이 순간이동하지 않게 */
+function zoomSlow(){try{const cg=camera.positionCartographic,gh0=globe.getHeight(cg)||0;return clamp(Math.sqrt(Math.max(0,cg.height-gh0)/8000),.12,1)}catch(e){return 1}}
 viewer.clock.onTick.addEventListener(()=>{});
 scene.preRender.addEventListener(()=>{const ts=performance.now(),dt=Math.min(.1,(ts-lastTs)/1000);lastTs=ts;
- if(S.playing){const E_=EXT[S.scene],rate=(E_?(typeof E_.rate==='function'?E_.rate(S.t):E_.rate):S.scene==='drt'?600:S.scene==='flood'?1500:1800)*(+$('#spd').value);S.t=S.t+dt*rate;if(S.t>=S.t1){S.t=S.t1;S.playing=false;$('#play').textContent='재생'}frame()}else if(S.scene==='drt'||EXT[S.scene])frame();drawRain(dt)});
+ if(S.playing){const E_=EXT[S.scene],rate=(E_?(typeof E_.rate==='function'?E_.rate(S.t):E_.rate):S.scene==='drt'?300:S.scene==='flood'?900:900)*(+$('#spd').value);const rr0=rate;rate=Math.max(Math.min(rr0,40),rr0*zoomSlow());S.t=S.t+dt*rate;if(S.t>=S.t1){S.t=S.t1;S.playing=false;$('#play').textContent='재생'}frame()}else if(S.scene==='drt'||EXT[S.scene])frame();drawRain(dt)});
 $('#play').onclick=()=>{if(S.t>=S.t1){S.t=S.t0;resetLog()}S.playing=!S.playing;$('#play').textContent=S.playing?'일시정지':'재생';if(S.playing){DIR.user=false;DIR.idx=-1}};
 $('#tr').oninput=e=>{S.t=+e.target.value;S.playing=false;$('#play').textContent='재생';renderLog(false);frame(true)};
 const VIEW={intro:{lon:T.center[0],lat:T.center[1]-.012,h:0,head:10,pitch:-34,range:15000},drt:{lon:128.252,lat:37.250,head:-15,pitch:-38,range:11000},flood:{lon:128.2715,lat:37.2712,head:205,pitch:-28,range:2600}};
@@ -369,13 +371,13 @@ const nx_=Math.cos(EM.roadHead),ny_=-Math.sin(EM.roadHead);
 EM.rockEnts=ROCKS.map((k,i)=>{const end=offLL(EM.site[0],EM.site[1],nx_*k.dy*EM.side*-1+Math.sin(EM.roadHead)*k.dx,ny_*k.dy*EM.side*-1+Math.cos(EM.roadHead)*k.dx);const st=offLL(EM.slope[0],EM.slope[1],Math.sin(EM.roadHead)*k.dx,Math.cos(EM.roadHead)*k.dx);
  return viewer.entities.add({show:false,position:new C.CallbackProperty(()=>{const u=clamp((S.t-ET.rock-k.delay)/14,0,1),e=u*u;const p=[st[0]+(end[0]-st[0])*e,st[1]+(end[1]-st[1])*e];const h=(EM.slopeH+8)+(EM.siteG+k.d*.5-(EM.slopeH+8))*e+Math.sin(u*Math.PI*3)*(1-u)*4;return cart(p,h)},false),
   orientation:new C.CallbackProperty(()=>C.Transforms.headingPitchRollQuaternion(cart(EM.site,EM.siteG),new C.HeadingPitchRoll(k.spin*6,clamp((S.t-ET.rock-k.delay)/14,0,1)*8*k.spin,0)),false),
-  ellipsoid:{radii:new C.Cartesian3(k.d,k.d*.8,k.d*.7),material:C.Color.fromCssColorString(i%2?'#7a7066':'#8d8378'),shadows:C.ShadowMode.ENABLED}})});
+  ellipsoid:{radii:new C.Cartesian3(k.d,k.d*.8,k.d*.7),material:C.Color.fromCssColorString(i%2?'#7a7066':'#8d8378'),shadows:C.ShadowMode.DISABLED}})});
 EM.dust=psys({image:DUST_IMG,emitter:new C.SphereEmitter(8),emissionRate:0,minimumSpeed:1,maximumSpeed:4,minimumParticleLife:3,maximumParticleLife:6,imageSize:new C.Cartesian2(10,10),startScale:1,endScale:4,startColor:C.Color.WHITE.withAlpha(.55),endColor:C.Color.WHITE.withAlpha(0)});
 EM.dust.modelMatrix=enuAt(EM.site,EM.siteG+3);
 EM.closeLine=viewer.entities.add({show:false,polyline:{positions:EM.close.c.map((c,i)=>cart(c,EM.close.h[i]+1.5)),width:14,arcType:C.ArcType.NONE,material:new C.PolylineGlowMaterialProperty({glowPower:.35,color:new C.CallbackProperty(()=>C.Color.fromCssColorString('#ff3b4e').withAlpha(.55+.4*Math.abs(Math.sin(performance.now()/300))),false)})}});
 EM.siteMark=viewer.entities.add({show:false,position:cart(EM.site,EM.siteG),billboard:{image:ALERT_RING,width:60,height:60,heightReference:C.HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY},label:{...LBL,text:'낙석 · 신일4리 가는 길',fillColor:C.Color.fromCssColorString('#ff8a95'),pixelOffset:new C.Cartesian2(0,-30)}});
 // 119 ambulance & evacuation van
-function mover(key,col,labelTxt){const st={pos:cart(T0P,P.T0.g),ori:C.Quaternion.IDENTITY,h:0,p:[T0P[0],T0P[1],P.T0.g]};const e=viewer.entities.add({show:false,position:new C.CallbackProperty(()=>st.pos,false),orientation:new C.CallbackProperty(()=>st.ori,false),model:{uri:MODELS[key],minimumPixelSize:30,maximumScale:40,heightReference:C.HeightReference.CLAMP_TO_GROUND,shadows:C.ShadowMode.ENABLED},label:{...LBL,text:labelTxt,font:'700 13px "Noto Sans KR"',fillColor:C.Color.fromCssColorString(col),pixelOffset:new C.Cartesian2(0,-34)}});
+function mover(key,col,labelTxt){const st={pos:cart(T0P,P.T0.g),ori:C.Quaternion.IDENTITY,h:0,p:[T0P[0],T0P[1],P.T0.g]};const e=viewer.entities.add({show:false,position:new C.CallbackProperty(()=>st.pos,false),orientation:new C.CallbackProperty(()=>st.ori,false),model:{uri:MODELS[key],minimumPixelSize:30,maximumScale:40,heightReference:C.HeightReference.CLAMP_TO_GROUND,shadows:C.ShadowMode.DISABLED},label:{...LBL,text:labelTxt,font:'700 13px "Noto Sans KR"',fillColor:C.Color.fromCssColorString(col),pixelOffset:new C.Cartesian2(0,-34)}});
  const tr=viewer.entities.add({show:false,polyline:{positions:new C.CallbackProperty(()=>st.trail&&st.trail.length>1?st.trail:[st.pos,st.pos],false),width:12,arcType:C.ArcType.NONE,material:new C.PolylineGlowMaterialProperty({glowPower:.25,color:C.Color.fromCssColorString(col).withAlpha(.7)})}});
  return{st,e,tr,set(r,f){const a=along(r,f),q=along(r,Math.min(1,f+.004));st.p=a;st.pos=C.Cartesian3.fromDegrees(a[0],a[1],0);if(f<1){st.h=headOf(a,q);st.ori=C.Transforms.headingPitchRollQuaternion(cart(a,a[2]),new C.HeadingPitchRoll(st.h-Math.PI/2,0,0))}const pts=[];const d=f*r.L;for(let i=0;i<r.c.length&&r.cum[i]<=d;i++)if(r.cum[i]>d-900)pts.push(cart(r.c[i],r.h[i]+2));pts.push(cart(a,a[2]+2));st.trail=pts},show(v){e.show=v;tr.show=v}}}
 EM.ambM=mover('amb','#ff5a6a','119 구급·구조');EM.evM=mover('west','#ff4fa3','대피 DRT');
@@ -485,7 +487,7 @@ addEventListener('keydown',e=>{if(e.target.matches('input,select'))return;if(e.k
 /* ---------- scene definitions ---------- */
 const gantt=(rows,X,pt,ih,w,pl)=>{let o='';const rh=ih/rows.length;rows.forEach((r,i)=>{const y=pt+i*rh;o+=`<text x="${pl-4}" y="${y+rh*.65}" fill="#9aabc4" font-size="10.5" text-anchor="end">${r.n}</text>`;r.s.forEach(([a,b])=>{o+=`<rect x="${X(a)}" y="${y+3}" width="${Math.max(2,X(b)-X(a))}" height="${rh-6}" rx="3" fill="${r.c}"/>`})});return o};
 const EXT={
- farm:{t0:0,t1:H(24)-600,t:H(5),step:600,rate:1100,
+ farm:{t0:0,t1:H(24)-600,t:H(5),step:600,rate:600,
   view:{lon:128.262,lat:37.246,head:-10,pitch:-38,range:8000},
   panel:()=>`<h1>밭이 마르면 센서가 먼저 안다</h1><p class="lede">용석리(S1)·신일리(S2) 대표 밭의 토양수분 센서가 10분마다 값을 T0 통합 플랫폼으로 보낸다. 20% 아래로 떨어지면 밸브가 열려 자동 관수, 33°C를 넘으면 밭일 자제 알림이 나간다.</p><div id="k"></div><div class="fig"><svg id="ch"></svg></div><ul class="log" id="lg"></ul><p class="note">센서 위치와 필지는 설계안의 실제 필지(밭 6,349㎡·4,306㎡). 수분·기온 값은 8월 맑은 날을 가정한 시나리오. 노란 원은 스마트팜 단지 7곳.</p>`,
   legend:[['#2f8fd8','토양수분 높음 (필지 색)',''],['#c8873a','토양수분 낮음',''],['#3ee6c1','센서 → 플랫폼 데이터','dot'],['#e0a83a','스마트팜 단지','']],
@@ -498,7 +500,7 @@ const EXT={
   events:()=>{const ev=[];for(const id of FARM_IDS){IRR[id].forEach(([a,b])=>{ev.push({t:a,lv:'info',who:id+' 밭 센서',msg:`${id==='S1'?'용석리':'신일리'} 토양수분 ${fmAt(id,a-600).m}% → 자동 관수 시작`});ev.push({t:b,quiet:1,msg:`${id} 관수 종료 · 수분 ${fmAt(id,b).m}%`})})}
    if(heatT>0)ev.push({t:heatT,lv:'warn',who:'폭염 알림',msg:'기온 33°C 돌파 · 마을 방송 "한낮 밭일 자제"'});ev.push({t:H(5),quiet:1,msg:'센서 7곳 데이터 수신 정상'});return ev.sort((a,b)=>a.t-b.t)},
   frame:(on,t)=>farmFrame(on,t)},
- emer:{t0:H(13.9),t1:H(15.75),t:H(13.92),step:10,rate:t=>t>=ET.rock-30&&t<ET.rock+70?4:t>=ET.amb&&t<ET.ambArr+20?12:t>=ET.fire-20&&t<ET.fireDetect+40?18:(t>=ET.evac&&t<ET.evArr+20)||(t>=ET.evDep&&t<ET.evBack)?20:60,
+ emer:{t0:H(13.9),t1:H(15.75),t:H(13.92),step:10,rate:t=>(t>=ET.rock-30&&t<ET.rock+70?4:t>=ET.amb&&t<ET.ambArr+20?12:t>=ET.fire-20&&t<ET.fireDetect+40?18:(t>=ET.evac&&t<ET.evArr+20)||(t>=ET.evDep&&t<ET.evBack)?20:60)*.6,
   view:{lon:(EM.site[0]+EM.fire[0])/2,lat:(EM.site[1]+EM.fire[1])/2,head:-20,pitch:-32,range:6500},
   panel:()=>`<h1>산골 도로의 낙석, 마을 뒷산의 불</h1><p class="lede">신일4리로 가는 군도 절개면에서 낙석이 나고, 30분 뒤 금마2리 뒷산에 산불이 난다. 경사계·감시카메라가 먼저 알리고, 통제·출동·대피가 한 화면에서 돌아간다.</p><div id="k"></div><div class="fig"><svg id="ch"></svg></div><ul class="log" id="lg"></ul><p class="note">사고 위치·시각·바람은 가상 시나리오. 차량 경로는 도로명주소 도로망의 실제 길. 119 출발지는 주천 대합실 부근으로 가정. 산불은 실제 지형에서 회관 주변 가장 높은 비탈을 골랐다.</p>`,
   legend:[['#ff3b4e','통제 구간',''],['#ff5a6a','119 구급·구조','dot'],['#ff4fa3','대피 DRT','dot'],['#2a1a12','산불 피해 면적',''],['#ff7a1a','불머리','']],
@@ -509,7 +511,7 @@ const EXT={
   events:()=>[{t:ET.rock,lv:'alert',who:'비탈면 경사계',msg:'신일4리 군도 절개면 변위 급증 · 낙석'},{t:ET.detect,lv:'alert',who:'통합 플랫폼',msg:'낙석 확인 · CCTV 자동 전환'},{t:ET.close,lv:'warn',who:'도로 통제',msg:'해당 구간 차단 · DRT 서부 노선 우회 안내'},{t:ET.amb,lv:'alert',who:'119',msg:`구급·구조 출동 · 예상 ${Math.round((ET.ambArr-ET.amb)/60)}분`},{t:ET.ambArr,lv:'info',who:'119',msg:'현장 도착 · 부상자 없음 · 낙석 제거 시작'},
    {t:ET.fire,quiet:1,msg:'금마2리 뒷산 연기 발생'},{t:ET.fireDetect,lv:'alert',who:'산불감시 카메라',msg:'금마2리 뒷산 화염 감지 · 산림청 자동 신고'},{t:ET.bcast,lv:'alert',who:'마을 방송',msg:'금마2리 주민 마을회관 집결 안내'},{t:ET.evac,lv:'warn',who:'대피 DRT',msg:'T0 → 금마2리 회관 출발'},{t:ET.evArr,lv:'info',who:'대피 DRT',msg:'회관 도착 · 14명 탑승'},{t:ET.evBack,lv:'info',who:'대피 DRT',msg:'T0 대합실 도착 · 임시 대피 완료'},{t:ET.contain,lv:'info',who:'산림청',msg:`주불 진화 · 피해 ${emStats(ET.contain).area.toFixed(1)}ha`}],
   frame:(on,t)=>emerFrame(on,t)},
- ops:{t0:H(6.5),t1:H(20),t:H(8),step:60,rate:700,
+ ops:{t0:H(6.5),t1:H(20),t:H(8),step:60,rate:350,
   view:{lon:T.center[0],lat:T.center[1]-.012,head:10,pitch:-34,range:13000},
   panel:()=>`<h1>한 화면에서 보는 주천면</h1><p class="lede">DRT·하천 수위·밭 센서·재난 감시가 T0 대합실 통합 플랫폼으로 모인다. 카드를 누르면 해당 시뮬레이션으로 넘어간다.</p><div id="k"></div><ul class="log" id="lg"></ul><p class="note">평범한 8월 하루. 각 카드의 상세 상황은 해당 탭에서 재생.</p>`,
   legend:[...ZN.map(z=>[ZC[z],z+' DRT','']),['#3ee6c1','센서 데이터','dot']],
