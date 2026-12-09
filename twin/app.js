@@ -224,7 +224,7 @@ function frame(force){const t=S.t;setClock(S.scene==='intro'?t:t);
  farmFrame(S.scene==='farm'||S.scene==='ops',t);emerFrame(S.scene==='emer',t);
  vehEnts.forEach(e=>{e.model.show=drt;e.tr.show=drt;e.glow.show=drt});BIDS.forEach(b=>pulse[b].billboard.show=false);
  if(drt){updateVeh(t);const pul=(performance.now()%1400)/1400;for(const c of M.calls)if(c.dir==='in'&&c.t<=t&&!(c.pick<=t)){const p=pulse[c.b].billboard;p.show=true;p.width=30+pul*70;p.height=30+pul*70;p.color=C.Color.WHITE.withAlpha(1-pul)}}
- let rainV=0,thr=99;if(fl){const x=FS[clamp(Math.floor(t/600),0,FS.length-1)];rainV=x.rain;thr=thrOf(x.L);setWater(x.L)}else setWater(0);
+ let rainV=0,thr=99;if(fl){const x=FS[clamp(Math.floor(t/600),0,FS.length-1)];rainV=x.rain;thr=thrOf(x.L);setWater(floodL(t))}else setWater(0);
  colorBuildings(fl?thr:99);RAIN=rainV;const rk=clamp(rainV/60,0,1);
  scene.fog.density=1.6e-4+rk*9e-4;globe.atmosphereBrightnessShift=-rk*.35;globe.atmosphereSaturationShift=-rk*.5;scene.skyAtmosphere.brightnessShift=-rk*.45;scene.skyAtmosphere.saturationShift=-rk*.6;
  const now=performance.now();if(force||now-lastUI>150){lastUI=now;ui()}}
@@ -237,13 +237,21 @@ let lastTs=performance.now();
 /* 가까이 볼수록 느리게: 영상처럼 차·물이 순간이동하지 않게 */
 function zoomSlow(){try{const cg=camera.positionCartographic,gh0=globe.getHeight(cg)||0;return clamp(Math.sqrt(Math.max(0,cg.height-gh0)/8000),.12,1)}catch(e){return 1}}
 viewer.clock.onTick.addEventListener(()=>{});
-scene.preRender.addEventListener(()=>{const ts=performance.now(),dt=Math.min(.1,(ts-lastTs)/1000);lastTs=ts;
- if(S.playing){const E_=EXT[S.scene],rate=(E_?(typeof E_.rate==='function'?E_.rate(S.t):E_.rate):S.scene==='drt'?300:S.scene==='flood'?900:900)*(+$('#spd').value);const rr0=rate;rate=Math.max(Math.min(rr0,40),rr0*zoomSlow());S.t=S.t+dt*rate;if(S.t>=S.t1){S.t=S.t1;S.playing=false;$('#play').textContent='재생'}frame()}else if(S.scene==='drt'||EXT[S.scene])frame();drawRain(dt)});
-$('#play').onclick=()=>{if(S.t>=S.t1){S.t=S.t0;resetLog()}S.playing=!S.playing;$('#play').textContent=S.playing?'일시정지':'재생';if(S.playing){DIR.user=false;DIR.idx=-1}};
+/* 재생 속도(게임 초/실제 초): 차가 달릴 땐 천천히, 아무 일 없을 땐 빨리 감기 */
+function drtBusy(t){return M.vehs.some(v=>v.segs.some(g=>g.r&&g.te>t-30&&g.ts<t+240))}
+function floodL(t){const i=t/600,i0=clamp(Math.floor(i),0,FS.length-1),i1=Math.min(FS.length-1,i0+1),f=clamp(i-i0,0,1);return FS[i0].L+(FS[i1].L-FS[i0].L)*f}
+function simRate(t){const sc=S.scene;
+ if(sc==='drt')return drtBusy(t)?120:900;
+ if(sc==='ops')return drtBusy(t)?180:900;
+ if(sc==='flood')return floodL(t)>0.02||floodL(t+3600)>0.02?450:1500;
+ const E_=EXT[sc];if(E_)return typeof E_.rate==='function'?E_.rate(t):E_.rate;return 900}
+scene.preRender.addEventListener(()=>{try{const ts=performance.now(),dt=Math.min(.1,(ts-lastTs)/1000);lastTs=ts;
+ if(S.playing){const want=simRate(S.t)*(+$('#spd').value);S.rate=S.rate==null?want:S.rate+(want-S.rate)*Math.min(1,dt*(want<S.rate?6:1.5));let rate=S.rate;rate=Math.max(Math.min(rate,40),rate*zoomSlow());S.t=S.t+dt*rate;if(S.t>=S.t1){S.t=S.t1;S.playing=false;$('#play').textContent='재생'}frame()}else if(S.scene==='drt'||EXT[S.scene])frame();drawRain(dt)}catch(e){console.warn('tick',e)}});
+$('#play').onclick=()=>{if(S.t>=S.t1){S.t=S.t0;resetLog()}S.playing=!S.playing;S.rate=null;$('#play').textContent=S.playing?'일시정지':'재생';if(S.playing){DIR.user=false;DIR.idx=-1}};
 $('#tr').oninput=e=>{S.t=+e.target.value;S.playing=false;$('#play').textContent='재생';renderLog(false);frame(true)};
 const VIEW={intro:{lon:T.center[0],lat:T.center[1]-.012,h:0,head:10,pitch:-34,range:15000},drt:{lon:128.252,lat:37.250,head:-15,pitch:-38,range:11000},flood:{lon:128.2715,lat:37.2712,head:205,pitch:-28,range:2600}};
 function fly(v,dur=3){const g0=globe.getHeight(C.Cartographic.fromDegrees(v.lon,v.lat));const target=C.Cartesian3.fromDegrees(v.lon,v.lat,g0==null?250:g0);camera.flyToBoundingSphere(new C.BoundingSphere(target,10),{offset:new C.HeadingPitchRange(C.Math.toRadians(v.head),C.Math.toRadians(v.pitch),v.range),duration:dur})}
-function setScene(s,dur=3){if(typeof setAuto==='function'&&ROT.auto)setAuto(false);DIR.user=false;DIR.idx=-1;dirStop();S.scene=s;S.playing=false;$('#play').textContent='재생';$$('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));
+function setScene(s,dur=3){if(typeof setAuto==='function'&&ROT.auto)setAuto(false);DIR.user=false;DIR.idx=-1;dirStop();S.scene=s;S.playing=false;S.rate=null;$('#play').textContent='재생';$$('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));
  if(EXT[s]){S.t0=EXT[s].t0;S.t1=EXT[s].t1;S.t=EXT[s].t}else if(s==='intro'){S.t0=6*3600;S.t1=20*3600;S.t=14*3600}else if(s==='drt'){S.t0=6.5*3600;S.t1=20*3600;S.t=8*3600}else{S.t0=0;S.t1=24*3600-600;S.t=12*3600}
  $('#tr').min=S.t0;$('#tr').max=S.t1;$('#tr').step=EXT[s]?EXT[s].step:s==='flood'?600:60;buildShots();$('#toast').innerHTML='';panel();legend();resetLog();drawChart();fly(EXT[s]?EXT[s].view:VIEW[s],dur);frame(true)}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)setScene(b.dataset.s)};
@@ -536,7 +544,7 @@ document.body.classList.add('ui-off');
 const toggleUI=v=>{document.body.classList.toggle('ui-off',v===undefined?!document.body.classList.contains('ui-off'):!v);setTimeout(drawChart,400)};
 const PRES={on:false,i:0,order:['intro','drt','flood','farm','emer','ops'],names:{intro:'한눈에 보기',drt:'DRT 하루 운행',flood:'집중호우 · 침수',farm:'농업 센서',emer:'비상 대응',ops:'통합 상황판'},timer:null,wasDir:true,startAt:0};
 function presStep(){if(!PRES.on)return;const s=PRES.order[PRES.i];$('#pres').textContent=`발표 ${PRES.i+1} / ${PRES.order.length} · ${PRES.names[s]} · Esc 또는 F1로 종료`;setScene(s,3);
- setTimeout(()=>{if(!PRES.on)return;S.t=S.t0;resetLog();DIR.user=false;DIR.idx=-1;S.playing=true;$('#play').textContent='일시정지';PRES.startAt=performance.now()},3300)}
+ setTimeout(()=>{if(!PRES.on)return;S.t=S.t0;resetLog();DIR.user=false;DIR.idx=-1;S.playing=true;S.rate=null;$('#play').textContent='일시정지';PRES.startAt=performance.now()},3300)}
 function presOn(){PRES.on=true;PRES.i=0;PRES.wasDir=DIR.on;setDir(true);toggleUI(false);document.body.classList.add('pres');$('#spd').value='1';presStep();
  clearInterval(PRES.timer);PRES.timer=setInterval(()=>{if(!PRES.on)return;if(!S.playing&&S.t>=S.t1-1&&performance.now()-PRES.startAt>4000){PRES.i++;if(PRES.i>=PRES.order.length){presOff();caption('발표 끝','/ 로 시뮬레이션 메뉴 열기');return}presStep()}},600)}
 function presOff(){PRES.on=false;clearInterval(PRES.timer);document.body.classList.remove('pres');S.playing=false;$('#play').textContent='재생';setDir(PRES.wasDir);dirStop()}
