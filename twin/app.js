@@ -14,7 +14,7 @@ const viewer=new C.Viewer('cz',{baseLayer:false,baseLayerPicker:false,geocoder:f
 const LITE=!!window.LITE,PF=LITE?.4:1;
 const scene=viewer.scene,globe=scene.globe,camera=viewer.camera;
 scene.highDynamicRange=!LITE;scene.postProcessStages.fxaa.enabled=true;
-globe.enableLighting=true;globe.depthTestAgainstTerrain=true;globe.showGroundAtmosphere=true;globe.maximumScreenSpaceError=LITE?3:1.5;globe.tileCacheSize=LITE?150:400;
+globe.enableLighting=true;globe.depthTestAgainstTerrain=true;globe.showGroundAtmosphere=true;globe.maximumScreenSpaceError=LITE?3:1.5;globe.tileCacheSize=LITE?150:1000;
 globe.atmosphereLightIntensity=12;scene.fog.enabled=true;scene.fog.density=1.6e-4;scene.fog.minimumBrightness=.1;
 viewer.shadowMap.size=4096;viewer.shadowMap.softShadows=true;viewer.shadowMap.maximumDistance=7000;viewer.shadowMap.darkness=.45;
 const ssc=scene.screenSpaceCameraController;ssc.minimumZoomDistance=40;ssc.maximumZoomDistance=90000;ssc.enableCollisionDetection=true;
@@ -35,9 +35,11 @@ function terrariumProvider(){const cache=new Map(),ts=new C.GeographicTilingSche
  const tile=(z,x,y)=>{const k=z+'/'+x+'/'+y;if(!cache.has(k))cache.set(k,new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.drawImage(im,0,0);res(g.getImageData(0,0,256,256).data)}catch(e){res(null)}};im.onerror=()=>res(null);im.src=`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`}));return cache.get(k)};
  return new C.CustomHeightmapTerrainProvider({width:65,height:65,tilingScheme:ts,callback:async(x,y,level)=>{const r=ts.tileXYToRectangle(x,y,level);const z=clamp(level+1,1,15),n=2**z;const H=new Float32Array(65*65);
   const W=C.Math.toDegrees(r.west),E=C.Math.toDegrees(r.east),S=C.Math.toDegrees(r.south),N=C.Math.toDegrees(r.north);const need=new Map(),pix=[];
-  for(let j=0;j<65;j++){const lat=N-(N-S)*j/64,lr=lat*Math.PI/180,fy=(1-Math.log(Math.tan(lr)+1/Math.cos(lr))/Math.PI)/2*n;for(let i=0;i<65;i++){const lon=W+(E-W)*i/64,fx=(lon+180)/360*n;const tx=Math.floor(fx),ty=Math.floor(fy);const k=tx+','+ty;if(!need.has(k))need.set(k,tile(z,tx,ty));pix.push([k,Math.min(255,Math.floor((fx-tx)*256)),Math.min(255,Math.floor((fy-ty)*256))])}}
+  for(let j=0;j<65;j++){const lat=N-(N-S)*j/64,lr=lat*Math.PI/180,fy=(1-Math.log(Math.tan(lr)+1/Math.cos(lr))/Math.PI)/2*n;for(let i=0;i<65;i++){const lon=W+(E-W)*i/64,fx=(lon+180)/360*n;const tx=Math.floor(fx),ty=Math.floor(fy);const k=tx+','+ty;if(!need.has(k))need.set(k,tile(z,tx,ty));pix.push([k,(fx-tx)*256-.5,(fy-ty)*256-.5])}}
   const keys=[...need.keys()],datas=await Promise.all(keys.map(k=>need.get(k)));const M=new Map(keys.map((k,i)=>[k,datas[i]]));
-  pix.forEach(([k,px,py],i)=>{const d=M.get(k);if(!d){H[i]=0;return}const o=(py*256+px)*4;H[i]=d[o]*256+d[o+1]+d[o+2]/256-32768});return H}})}
+  const hv=(d,x,y)=>{const o=(y*256+x)*4;return d[o]*256+d[o+1]+d[o+2]/256-32768};
+  pix.forEach(([k,px,py],i)=>{const d=M.get(k);if(!d){H[i]=0;return}const x0=clamp(Math.floor(px),0,255),y0=clamp(Math.floor(py),0,255),x1=Math.min(255,x0+1),y1=Math.min(255,y0+1),u=clamp(px-x0,0,1),w=clamp(py-y0,0,1);
+   H[i]=(hv(d,x0,y0)*(1-u)+hv(d,x1,y0)*u)*(1-w)+(hv(d,x0,y1)*(1-u)+hv(d,x1,y1)*u)*w});return H}})}
 let terrainProvider=null;
 if(C.Ion.defaultAccessToken){try{terrainProvider=await C.CesiumTerrainProvider.fromIonAssetId(1,{requestVertexNormals:true,requestWaterMask:true});SRC.terrain='Cesium World Terrain'}catch(e){console.warn('ion terrain',e)}}
 if(!terrainProvider){terrainProvider=terrariumProvider();SRC.terrain='AWS Terrain Tiles'}
@@ -132,12 +134,20 @@ function trail(v,t,len=1200){const pts=[];for(const s of v.segs){if(!s.r||s.te<t
 function drtStats(M,t){const done=M.calls.filter(c=>(c.pick!=null&&c.pick<=t)||(c.board!=null&&c.board<=t));const w=done.map(c=>c.wait).filter(x=>x!=null);const km=M.vehs.reduce((s,v)=>s+v.segs.filter(g=>g.r&&g.te<=t).reduce((a,g)=>a+g.r.km,0),0);
  return{called:M.calls.filter(c=>c.t<=t).length,done:done.length,wait:w.length?w.reduce((a,b)=>a+b,0)/w.length:0,maxw:w.length?Math.max(...w):0,km,moving:M.vehs.filter(v=>vehAt(v,t).mv).length}}
 
-/* vehicles (glTF vans) + glowing trails */
+/* vehicles: 위에서 잘 보이는 네온 원 + glowing trails */
+const neonCache={};
+function neonDot(col){if(neonCache[col])return neonCache[col];const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
+ const gr=g.createRadialGradient(64,64,6,64,64,62);gr.addColorStop(0,col);gr.addColorStop(.35,col);gr.addColorStop(.36,'rgba(255,255,255,.95)');gr.addColorStop(.46,col);gr.addColorStop(1,'rgba(0,0,0,0)');
+ g.globalAlpha=.55;g.fillStyle=gr;g.beginPath();g.arc(64,64,62,0,7);g.fill();g.globalAlpha=1;
+ g.shadowColor=col;g.shadowBlur=18;g.beginPath();g.arc(64,64,22,0,7);g.fillStyle=col;g.fill();
+ g.shadowBlur=0;g.lineWidth=5;g.strokeStyle='rgba(255,255,255,.95)';g.beginPath();g.arc(64,64,22,0,7);g.stroke();
+ g.beginPath();g.arc(64,64,8,0,7);g.fillStyle='#fff';g.fill();return neonCache[col]=c}
 const vehEnts=[];
 function buildVehEnts(M){vehEnts.forEach(e=>{viewer.entities.remove(e.model);viewer.entities.remove(e.tr);viewer.entities.remove(e.glow)});vehEnts.length=0;
  M.vehs.forEach((v,i)=>{const key=v.z.startsWith('서부')?'west':'south';const st={pos:C.Cartesian3.fromDegrees(T0P[0],T0P[1],0),ori:C.Transforms.headingPitchRollQuaternion(C.Cartesian3.fromDegrees(T0P[0],T0P[1]),new C.HeadingPitchRoll(0,0,0)),pts:[]};
-  const model=viewer.entities.add({position:new C.CallbackProperty(()=>st.pos,false),orientation:new C.CallbackProperty(()=>st.ori,false),model:{uri:MODELS[key],minimumPixelSize:34,maximumScale:60,heightReference:C.HeightReference.CLAMP_TO_GROUND,shadows:C.ShadowMode.DISABLED,silhouetteColor:C.Color.WHITE.withAlpha(.6),silhouetteSize:1},
-   label:{...LBL,text:v.n+' DRT',font:'700 13px "Noto Sans KR"',fillColor:C.Color.fromCssColorString(v.col),pixelOffset:new C.Cartesian2(0,-34)},properties:{kind:'veh',i}});
+  const ph=i*1.7;const model=viewer.entities.add({position:new C.CallbackProperty(()=>st.pos,false),
+   billboard:{image:neonDot(v.col),width:44,height:44,scale:new C.CallbackProperty(()=>1+.14*Math.sin(performance.now()/260+ph),false),heightReference:C.HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY},
+   label:{...LBL,text:v.n+' DRT',font:'700 13px "Noto Sans KR"',fillColor:C.Color.fromCssColorString(v.col),pixelOffset:new C.Cartesian2(0,-22)},properties:{kind:'veh',i}});
   const pos=new C.CallbackProperty(()=>st.pts.length>1?st.pts:[st.pos,st.pos],false);
   const glow=viewer.entities.add({polyline:{positions:pos,width:16,arcType:C.ArcType.NONE,material:new C.PolylineGlowMaterialProperty({glowPower:.25,color:C.Color.fromCssColorString(v.col).withAlpha(.55)})}});
   const tr=viewer.entities.add({polyline:{positions:pos,width:4,arcType:C.ArcType.NONE,material:C.Color.fromCssColorString(v.col)}});
@@ -249,7 +259,7 @@ scene.preRender.addEventListener(()=>{try{const ts=performance.now(),dt=Math.min
  if(S.playing){const want=simRate(S.t)*(+$('#spd').value);S.rate=S.rate==null?want:S.rate+(want-S.rate)*Math.min(1,dt*(want<S.rate?6:1.5));let rate=S.rate;rate=Math.max(Math.min(rate,40),rate*zoomSlow());S.t=S.t+dt*rate;if(S.t>=S.t1){S.t=S.t1;S.playing=false;$('#play').textContent='재생'}frame()}else if(S.scene==='drt'||EXT[S.scene])frame();drawRain(dt)}catch(e){console.warn('tick',e)}});
 $('#play').onclick=()=>{if(S.t>=S.t1){S.t=S.t0;resetLog()}S.playing=!S.playing;S.rate=null;$('#play').textContent=S.playing?'일시정지':'재생';if(S.playing){DIR.user=false;DIR.idx=-1}};
 $('#tr').oninput=e=>{S.t=+e.target.value;S.playing=false;$('#play').textContent='재생';renderLog(false);frame(true)};
-const VIEW={intro:{lon:T.center[0],lat:T.center[1]-.012,h:0,head:10,pitch:-34,range:15000},drt:{lon:128.252,lat:37.250,head:-15,pitch:-38,range:11000},flood:{lon:128.2715,lat:37.2712,head:205,pitch:-28,range:2600}};
+const VIEW={intro:{lon:T.center[0],lat:T.center[1]-.012,h:0,head:10,pitch:-34,range:15000},drt:{lon:128.256,lat:37.258,head:0,pitch:-80,range:10500},flood:{lon:128.2715,lat:37.2712,head:205,pitch:-28,range:2600}};
 function fly(v,dur=3){const g0=globe.getHeight(C.Cartographic.fromDegrees(v.lon,v.lat));const target=C.Cartesian3.fromDegrees(v.lon,v.lat,g0==null?250:g0);camera.flyToBoundingSphere(new C.BoundingSphere(target,10),{offset:new C.HeadingPitchRange(C.Math.toRadians(v.head),C.Math.toRadians(v.pitch),v.range),duration:dur})}
 function setScene(s,dur=3){if(typeof setAuto==='function'&&ROT.auto)setAuto(false);DIR.user=false;DIR.idx=-1;dirStop();S.scene=s;S.playing=false;S.rate=null;$('#play').textContent='재생';$$('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));
  if(EXT[s]){S.t0=EXT[s].t0;S.t1=EXT[s].t1;S.t=EXT[s].t}else if(s==='intro'){S.t0=6*3600;S.t1=20*3600;S.t=14*3600}else if(s==='drt'){S.t0=6.5*3600;S.t1=20*3600;S.t=8*3600}else{S.t0=0;S.t1=24*3600-600;S.t=12*3600}
@@ -453,10 +463,14 @@ function dirStop(){DIR.track=null;camera.lookAtTransform(C.Matrix4.IDENTITY);doc
 const setDir=v=>{DIR.on=v;$('#dc').setAttribute('aria-pressed',v);if(!v)dirStop();else{DIR.user=false;DIR.idx=-1}};
 $('#dc').onclick=()=>setDir(!DIR.on);
 // follow helpers
+/* 위성 시점: 차가 지금 달리는 구간 전체가 화면에 들어오게 위에서 내려다봄 */
+function topView(e,t){const a=vehAt(e.v,t);const r=a.seg&&a.seg.r;if(!r)return{lon:a.p[0],lat:a.p[1],head:0,pitch:-82,range:1800};
+ let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;r.c.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
+ const span=Math.max((x1-x0)*88000,(y1-y0)*111000);return{lon:(x0+x1)/2,lat:(y0+y1)/2,head:0,pitch:-82,range:clamp(span*1.5,1500,7000)}}
 const vehFollow=e=>()=>{const a=vehAt(e.v,S.t);if(a.mv){e.lastH=Math.atan2((a.q[0]-a.p[0])*Math.cos(a.p[1]*Math.PI/180),a.q[1]-a.p[1]);e.lastP=a.p}return e.lastP?{p:e.lastP,head:e.lastH||0}:null};
 const moverFollow=m=>()=>({p:m.st.p,head:m.st.h});
-function drtShots(){const o=[{t:S.t0,view:{lon:128.256,lat:37.262,head:-20,pitch:-32,range:6500},cap:'DRT 하루 운행',sub:'서부·남부 권역 마을회관 호출벨 → T0 대합실'}];
- const ks=[7.33,8.36,9.6,10.7,11.9,13.3,14.4,15.6,16.7,18.2];ks.forEach((h,k)=>o.push({t:H(h),pick:()=>{const mv=vehEnts.filter(e=>vehAt(e.v,H(h)+60).mv);const e=mv[k%Math.max(1,mv.length)];if(!e)return{view:{lon:T0P[0],lat:T0P[1],head:150+k*20,pitch:-24,range:900},cap:`${hhmm(H(h))} · T0 대합실`,sub:'차량 대기 중'};e.lastP=null;return{follow:vehFollow(e),range:190,pitch:-21,cap:`${hhmm(H(h))} · ${e.v.z} DRT`,sub:vehAt(e.v,H(h)+60).load?`승객 ${vehAt(e.v,H(h)+60).load}명 탑승`:'호출 회관으로 출발'}}}));return o}
+function drtShots(){const o=[{t:S.t0,view:{lon:128.256,lat:37.258,head:0,pitch:-80,range:10500},cap:'DRT 하루 운행',sub:'서부·남부 권역 마을회관 호출벨 → T0 대합실'}];
+ const ks=[7.33,8.36,9.6,10.7,11.9,13.3,14.4,15.6,16.7,18.2];ks.forEach((h,k)=>o.push({t:H(h),pick:()=>{const mv=vehEnts.filter(e=>vehAt(e.v,H(h)+60).mv);const e=mv[k%Math.max(1,mv.length)];if(!e)return{view:{lon:T0P[0],lat:T0P[1],head:0,pitch:-80,range:2500},cap:`${hhmm(H(h))} · T0 대합실`,sub:'차량 대기 중'};const ld=vehAt(e.v,H(h)+60).load;return{view:topView(e,H(h)+60),dur:2.2,cap:`${hhmm(H(h))} · ${e.v.z} DRT`,sub:ld?`승객 ${ld}명 탑승`:'호출 회관으로 출발'}}}));return o}
 function floodShots(){const o=[{t:0,view:{lon:128.268,lat:37.268,head:205,pitch:-30,range:3600},cap:'집중호우 · 주천강',sub:'200년 빈도 범람지도 기준'}];let seen={};FS.forEach((x,i)=>{const th=thrOf(x.L);if(th<=5&&!seen[th]){seen[th]=1;
   if(th===5)o.push({t:i*600,view:{lon:128.2745,lat:37.2668,head:230,pitch:-18,range:900},cap:`${hhmm(i*600)} · 강물이 둑 밖으로`,sub:'범람 5등급: 하천 바로 옆 저지대'});
   if(th===4)o.push({t:i*600,view:{lon:128.2705,lat:37.2705,head:170,pitch:-16,range:700},cap:`${hhmm(i*600)} · 주천리 쪽으로 번지는 물`,sub:'범람 4등급'});
@@ -482,7 +496,7 @@ function emerShots(){const hd=DEG(EM.roadHead);return[
  {t:ET.evDep+60,follow:moverFollow(EM.evM),range:150,pitch:-20,cap:'대합실로 대피',sub:'T0 대합실 = 임시 대피소'},
  {t:ET.contain,orbit:{p:[EM.fire[0],EM.fire[1],EM.fireG],head:DEG(EM.windH)+120,spd:4},range:900,pitch:-28,cap:`${hhmm(ET.contain)} · 주불 진화`,sub:'피해 면적 확정'}]}
 function opsShots(){const o=[];const cyc=[()=>({view:{lon:T0P[0],lat:T0P[1],g:P.T0.g,head:200,pitch:-22,range:700},cap:'T0 대합실 · 통합 플랫폼',sub:'DRT·센서·재난 정보가 모이는 곳'}),
- ()=>{const mv=vehEnts.find(e=>vehAt(e.v,S.t+60).mv);return mv?{follow:vehFollow(mv),range:190,pitch:-21,cap:`${mv.v.z} DRT 운행`}:{view:{lon:128.255,lat:37.255,head:-30,pitch:-30,range:5000},cap:'DRT 대기'}},
+ ()=>{const mv=vehEnts.find(e=>vehAt(e.v,S.t+60).mv);return mv?{view:topView(mv,S.t+60),dur:2.2,cap:`${mv.v.z} DRT 운행`}:{view:{lon:128.255,lat:37.255,head:0,pitch:-80,range:9000},cap:'DRT 대기'}},
  ()=>({orbit:{p:[P.S2.lon,P.S2.lat,P.S2.g+3],head:30,spd:5},range:260,pitch:-22,cap:'S2 신일리 밭 센서',sub:`토양수분 ${fmAt('S2',S.t).m}%`}),
  ()=>({view:{lon:128.2745,lat:37.2668,head:230,pitch:-20,range:1100},cap:'주천강 수위',sub:'평상시 · 범람 위험 없음'}),
  ()=>({orbit:{p:[P.S1.lon,P.S1.lat,P.S1.g+3],head:120,spd:5},range:260,pitch:-22,cap:'S1 용석리 밭 센서',sub:`토양수분 ${fmAt('S1',S.t).m}%`}),
