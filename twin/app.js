@@ -196,7 +196,7 @@ function panel(){if(S.scene==='intro'){$('#pin').innerHTML=`<h1>판운리를 뺀
  <div class="seg" id="sSc"><span>강우</span><button data-s="light">보통 비</button><button data-s="heavy">집중호우</button><button data-s="extreme">극한호우</button></div>
  <div id="k"></div><div class="fig"><svg id="ch"></svg></div><ul class="log" id="lg"></ul>
  <p class="note">수면 높이 = 범람 범위 가장자리의 실제 지형 고도. 범람 범위는 범람지도 등급을 강 쪽부터 드러내는 단순화. 강우는 가상 시나리오.</p>`;
- seg('#sSc','s',S.flood.sc,v=>{S.flood.sc=v;FS=floodSeries(v);aff.clear();resetLog();drawChart();frame(true)})}}
+ seg('#sSc','s',S.flood.sc,v=>{S.flood.sc=v;FS=floodSeries(v);aff.clear();buildShots();DIR.idx=-1;resetLog();drawChart();frame(true)})}}
 function legend(){const L=EXT[S.scene]?EXT[S.scene].legend:S.scene==='drt'?[...ZN.map(z=>[ZC[z],z+' DRT','']),['#ffffff','T0 대합실','dot']]:S.scene==='flood'?[['#2f5a63','범람 수면 (200년 빈도)',''],['#ff5a6a','잠긴 건물','dot']]:[['#ffffff','분석 범위 (판운리 제외)',''],['#e0a83a','농업 센서','dot'],['#b87a3a','건조·선별시설','dot'],['#ff4fa3','DRT 호출벨','dot']];
  $('#legend').innerHTML=L.map(([c,t,k])=>`<div><i class="${k}" style="background:${c}"></i>${t}</div>`).join('')+'<div style="color:#9aabc4">건물 높이: 건축물대장 층수</div>'}
 let chX=null;
@@ -253,10 +253,10 @@ function floodL(t){const i=t/600,i0=clamp(Math.floor(i),0,FS.length-1),i1=Math.m
 function simRate(t){const sc=S.scene;
  if(sc==='drt')return drtBusy(t)?120:900;
  if(sc==='ops')return drtBusy(t)?180:900;
- if(sc==='flood')return floodL(t)>0.02||floodL(t+3600)>0.02?450:1500;
+ if(sc==='flood')return floodL(t)>0.02||floodL(t+3600)>0.02?900:2400;
  const E_=EXT[sc];if(E_)return typeof E_.rate==='function'?E_.rate(t):E_.rate;return 900}
 scene.preRender.addEventListener(()=>{try{const ts=performance.now(),dt=Math.min(.1,(ts-lastTs)/1000);lastTs=ts;
- if(S.playing){const want=simRate(S.t)*(+$('#spd').value);S.rate=S.rate==null?want:S.rate+(want-S.rate)*Math.min(1,dt*(want<S.rate?6:1.5));let rate=S.rate;rate=Math.max(Math.min(rate,40),rate*zoomSlow());S.t=S.t+dt*rate;if(S.t>=S.t1){S.t=S.t1;S.playing=false;$('#play').textContent='재생'}frame()}else if(S.scene==='drt'||EXT[S.scene])frame();drawRain(dt)}catch(e){console.warn('tick',e)}});
+ if(S.playing){const want=simRate(S.t)*(+$('#spd').value);S.rate=S.rate==null?want:S.rate+(want-S.rate)*Math.min(1,dt*(want<S.rate?6:1.5));let rate=S.rate;if(S.scene!=='flood')rate=Math.max(Math.min(rate,40),rate*zoomSlow());S.t=S.t+dt*rate;if(S.t>=S.t1){S.t=S.t1;S.playing=false;$('#play').textContent='재생'}frame()}else if(S.scene==='drt'||EXT[S.scene])frame();drawRain(dt)}catch(e){console.warn('tick',e)}});
 $('#play').onclick=()=>{if(S.t>=S.t1){S.t=S.t0;resetLog()}S.playing=!S.playing;S.rate=null;$('#play').textContent=S.playing?'일시정지':'재생';if(S.playing){DIR.user=false;DIR.idx=-1}};
 $('#tr').oninput=e=>{S.t=+e.target.value;S.playing=false;$('#play').textContent='재생';renderLog(false);frame(true)};
 const VIEW={intro:{lon:T.center[0],lat:T.center[1]-.012,h:0,head:10,pitch:-34,range:15000},drt:{lon:128.256,lat:37.258,head:0,pitch:-80,range:10500},flood:{lon:128.2715,lat:37.2712,head:205,pitch:-28,range:2600}};
@@ -477,12 +477,22 @@ const vehFollow=e=>()=>{const a=vehAt(e.v,S.t);if(a.mv){e.lastH=Math.atan2((a.q[
 const moverFollow=m=>()=>({p:m.st.p,head:m.st.h});
 function drtShots(){const o=[{t:S.t0,view:{lon:128.256,lat:37.258,head:0,pitch:-80,range:10500},cap:'DRT 하루 운행',sub:'서부·남부 권역 마을회관 호출벨 → T0 대합실'}];
  const ks=[7.33,8.36,9.6,10.7,11.9,13.3,14.4,15.6,16.7,18.2];ks.forEach((h,k)=>o.push({t:H(h),pick:()=>{const mv=vehEnts.filter(e=>vehAt(e.v,H(h)+60).mv);const e=mv[k%Math.max(1,mv.length)];if(!e)return{...followShot(),cap:`${hhmm(H(h))} · T0 대합실`,sub:'차량 대기 중'};DIR.fe=e;const ld=vehAt(e.v,H(h)+60).load;return{...followShot(),cap:`${hhmm(H(h))} · ${e.v.z} DRT`,sub:ld?`승객 ${ld}명 탑승`:'호출 회관으로 출발'}}}));return o}
-function floodShots(){const o=[{t:0,view:{lon:128.268,lat:37.268,head:205,pitch:-30,range:3600},cap:'집중호우 · 주천강',sub:'200년 빈도 범람지도 기준'}];let seen={};FS.forEach((x,i)=>{const th=thrOf(x.L);if(th<=5&&!seen[th]){seen[th]=1;
-  if(th===5)o.push({t:i*600,view:{lon:128.2745,lat:37.2668,head:230,pitch:-18,range:900},cap:`${hhmm(i*600)} · 강물이 둑 밖으로`,sub:'범람 5등급: 하천 바로 옆 저지대'});
-  if(th===4)o.push({t:i*600,view:{lon:128.2705,lat:37.2705,head:170,pitch:-16,range:700},cap:`${hhmm(i*600)} · 주천리 쪽으로 번지는 물`,sub:'범람 4등급'});
-  if(th===3)o.push({t:i*600,orbit:{p:[128.2715,37.2712,groundAt(128.2715,37.2712)+5],head:200,spd:3.5},range:620,pitch:-17,cap:`${hhmm(i*600)} · 주천리 시가지 침수`,sub:'붉은 건물 = 잠기는 건물'});
-  if(th<=2&&!seen.low){seen.low=1;o.push({t:i*600,view:{lon:128.2705,lat:37.2690,head:200,pitch:-30,range:2300},cap:`${hhmm(i*600)} · 범람 ${th}등급까지 확대`,sub:'주천리 일대 전체'})}}});
- const peak=FS.reduce((a,x,i)=>x.L>FS[a].L?i:a,0);o.push({t:peak*600+1800,orbit:{p:[128.2715,37.2712,groundAt(128.2715,37.2712)+5],head:120,spd:5},range:1500,pitch:-26,cap:'최고 수위',sub:'물이 빠지기 시작할 때까지'});return o.sort((a,b)=>a.t-b.t)}
+/* 침수 연출: 그 등급에서 새로 잠기는 건물이 모인 곳을 비춘다 */
+function floodFocus(test,fb){const pts=[];B.forEach((b,i)=>{if(b.f&&test(b.f))pts.push([C.Math.toDegrees(cents[i].longitude),C.Math.toDegrees(cents[i].latitude)])});
+ if(pts.length<3)return fb;const mx=pts.reduce((a,p)=>a+p[0],0)/pts.length,my=pts.reduce((a,p)=>a+p[1],0)/pts.length;
+ const d=pts.map(p=>Math.hypot((p[0]-mx)*88000,(p[1]-my)*111000)).sort((a,b)=>a-b);const sp=d[Math.floor(d.length*.8)]||200;
+ return{lon:mx,lat:my,n:pts.length,range:clamp(sp*2.8,450,2600)}}
+function floodShots(){const o=[{t:0,view:{lon:128.268,lat:37.268,head:205,pitch:-30,range:3600},cap:'집중호우 · 주천강',sub:'200년 빈도 범람지도 기준'}];let seen={};
+ const FB={lon:128.2715,lat:37.2712,range:900};
+ FS.forEach((x,i)=>{const th=thrOf(x.L);if(th<=5&&!seen[th]){seen[th]=1;const t=i*600;
+  const nw=floodFocus(f=>f===th,null),all=floodFocus(f=>f>=th,FB),fc=nw||all;
+  const v=(head,pitch)=>({lon:fc.lon,lat:fc.lat,head,pitch,range:fc.range});
+  if(th===5)o.push({t,view:v(200,-38),cap:`${hhmm(t)} · 강물이 둑 밖으로`,sub:`범람 5등급 · 하천 옆 저지대 ${fc.n||''}${fc.n?'동 잠김':''}`});
+  else if(th===4)o.push({t,view:v(185,-36),cap:`${hhmm(t)} · 주천리 쪽으로 번지는 물`,sub:`범람 4등급 · 새로 잠기는 건물 ${fc.n||0}동`});
+  else if(th===3)o.push({t,orbit:{p:[fc.lon,fc.lat,groundAt(fc.lon,fc.lat)+5],head:200,spd:4},range:fc.range,pitch:-34,cap:`${hhmm(t)} · 주천리 시가지 침수`,sub:'붉은 건물 = 잠기는 건물'});
+  else if(!seen.low){seen.low=1;o.push({t,view:{lon:all.lon,lat:all.lat,head:195,pitch:-45,range:clamp(all.range*1.15,900,3200)},cap:`${hhmm(t)} · 범람 ${th}등급까지 확대`,sub:'붉은 건물 = 잠기는 건물'})}}});
+ const peak=FS.reduce((a,x,i)=>x.L>FS[a].L?i:a,0),pk=floodFocus(f=>f>=thrOf(FS[peak].L),FB);
+ o.push({t:peak*600+1800,orbit:{p:[pk.lon,pk.lat,groundAt(pk.lon,pk.lat)+5],head:120,spd:5},range:clamp(pk.range*1.1,700,3200),pitch:-42,cap:'최고 수위',sub:'물이 빠지기 시작할 때까지'});return o.sort((a,b)=>a.t-b.t)}
 function farmShots(){const s1=P.S1,s2=P.S2;const o=[{t:H(4.5),view:{lon:128.262,lat:37.246,head:-10,pitch:-38,range:8000},cap:'노지 스마트팜 · 7개 단지',sub:'센서 값은 10분마다 T0 통합 플랫폼으로'},
   {t:H(6),orbit:{p:[s2.lon,s2.lat,s2.g+3],head:30,spd:4},range:320,pitch:-24,cap:'06:00 · S2 신일리 밭 센서',sub:'토양수분·지온·기온 측정'}];
  IRR.S2.forEach(([a])=>o.push({t:a,orbit:{p:[s2.lon,s2.lat,s2.g+3],head:200,spd:5},range:170,pitch:-16,cap:`${hhmm(a)} · S2 자동 관수 시작`,sub:'토양수분 20% 아래 → 밸브 열림'}));
