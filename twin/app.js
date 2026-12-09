@@ -186,7 +186,7 @@ function panel(){if(S.scene==='intro'){$('#pin').innerHTML=`<h1>판운리를 뺀
  ${kp([['3,632명','주천면 인구 (SGIS 2024)'],['47.2%','65세 이상'],[fmt(B.length)+'동','범위 안 건물 · 2층 이상 '+multi],['22곳','범위 안 마을회관']])}
  <p class="note">드래그 이동 · 우클릭 드래그(또는 Ctrl+드래그) 회전·기울이기 · 휠 확대. 땅 아래로는 들어가지 않는다. 숫자 1·2·3 장면 전환 · 스페이스 재생 · Q/E 45° 회전 · R 자동 회전 · N 북쪽 위로.</p>`}
  else if(S.scene==='drt'){$('#pin').innerHTML=`<h1>회관 벨 하나로 대합실까지</h1><p class="lede">서부(신일·도천)와 남부(금마) 권역 5개 마을회관 호출벨. 승합차가 실제 도로로 어르신을 대합실까지 태워 나른다. 빛의 꼬리는 지난 20분 경로다.</p>
- <div class="seg" id="sVeh"><span>권역당 차량</span><button data-v="1">1대씩</button><button data-v="2">2대씩</button></div>
+ <div class="seg" id="sVeh"><span>운행 차량</span><button data-v="1">총 2대</button><button data-v="2">총 4대</button></div>
  <div class="seg" id="sRate"><span>하루 이용률</span><button data-r="0.1">10%</button><button data-r="0.15">15%</button><button data-r="0.25">25%</button></div>
  <div id="k"></div><div class="fig"><svg id="ch"></svg></div><ul class="log" id="lg"></ul>
  <p class="note">수요 = 회관 주변 정류장 500m 밖 인구 × 65세 이상 47.2% × 이용률. 경로는 도로명주소 도로망 최단시간. 고정편 07:20·08:20·18:10.</p>`;
@@ -239,7 +239,7 @@ function frame(force){const t=S.t;setClock(S.scene==='intro'?t:t);
  scene.fog.density=1.6e-4+rk*9e-4;globe.atmosphereBrightnessShift=-rk*.35;globe.atmosphereSaturationShift=-rk*.5;scene.skyAtmosphere.brightnessShift=-rk*.45;scene.skyAtmosphere.saturationShift=-rk*.6;
  const now=performance.now();if(force||now-lastUI>150){lastUI=now;ui()}}
 function ui(){$('#clock').textContent=hhmm(S.t);$('#tr').value=S.t;moveCur();if(!$('#k'))return;
- if(S.scene==='drt'){const s=drtStats(M,S.t);$('#k').innerHTML=kp([[`${s.done}<small> / ${s.called}</small>`,'태운 호출 / 들어온 호출'],[`${(s.wait/60).toFixed(1)}분`,`평균 대기 · 최대 ${Math.round(s.maxw/60)}분`,s.maxw>3600?'warn':''],[`${s.moving}<small> / ${M.vehs.length}대</small>`,`지금 달리는 차량 · 권역 ${ZN.length}곳 × ${S.drt.veh}대`],[`${Math.round(s.km)}km`,'누적 운행 거리']])}
+ if(S.scene==='drt'){const s=drtStats(M,S.t);$('#k').innerHTML=kp([[`${s.done}<small> / ${s.called}</small>`,'태운 호출 / 들어온 호출'],[`${(s.wait/60).toFixed(1)}분`,`평균 대기 · 최대 ${Math.round(s.maxw/60)}분`,s.maxw>3600?'warn':''],[`${s.moving}<small> / ${M.vehs.length}대</small>`,`지금 달리는 차량 · 서부·남부 각 ${S.drt.veh}대`],[`${Math.round(s.km)}km`,'누적 운행 거리']])}
  else if(S.scene==='flood'){const x=FS[clamp(Math.floor(S.t/600),0,FS.length-1)],th=thrOf(x.L),A=affected(th);$('#k').innerHTML=kp([[`${Math.round(x.rain)}mm/h`,`시간당 강우 · 누적 ${Math.round(x.cum)}mm`],[th<=5?`${th}등급`:'–','범람 범위 (5 → 1로 넓어짐)',th<=3?'alert':th<=5?'warn':''],[`${fmt(A.n)}동`,'잠긴 건물',A.n?'alert':''],[`${A.by['주천리']||0}동`,'그중 주천리']])}
  else if(EXT[S.scene]&&EXT[S.scene].kpi){const k=$('#k'),hh=EXT[S.scene].kpi(S.t);if(k._h!==hh){k.innerHTML=hh;k._h=hh}}
  renderLog(S.playing)}
@@ -261,7 +261,7 @@ $('#play').onclick=()=>{if(S.t>=S.t1){S.t=S.t0;resetLog()}S.playing=!S.playing;S
 $('#tr').oninput=e=>{S.t=+e.target.value;S.playing=false;$('#play').textContent='재생';renderLog(false);frame(true)};
 const VIEW={intro:{lon:T.center[0],lat:T.center[1]-.012,h:0,head:10,pitch:-34,range:15000},drt:{lon:128.256,lat:37.258,head:0,pitch:-80,range:10500},flood:{lon:128.2715,lat:37.2712,head:205,pitch:-28,range:2600}};
 function fly(v,dur=3){const g0=globe.getHeight(C.Cartographic.fromDegrees(v.lon,v.lat));const target=C.Cartesian3.fromDegrees(v.lon,v.lat,g0==null?250:g0);camera.flyToBoundingSphere(new C.BoundingSphere(target,10),{offset:new C.HeadingPitchRange(C.Math.toRadians(v.head),C.Math.toRadians(v.pitch),v.range),duration:dur})}
-function setScene(s,dur=3){if(typeof setAuto==='function'&&ROT.auto)setAuto(false);DIR.user=false;DIR.idx=-1;dirStop();S.scene=s;S.playing=false;S.rate=null;$('#play').textContent='재생';$$('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));
+function setScene(s,dur=3){if(typeof setAuto==='function'&&ROT.auto)setAuto(false);DIR.user=false;DIR.idx=-1;dirStop();S.scene=s;S.playing=false;S.rate=null;DIR.cp=null;DIR.fe=null;$('#play').textContent='재생';$$('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));
  if(EXT[s]){S.t0=EXT[s].t0;S.t1=EXT[s].t1;S.t=EXT[s].t}else if(s==='intro'){S.t0=6*3600;S.t1=20*3600;S.t=14*3600}else if(s==='drt'){S.t0=6.5*3600;S.t1=20*3600;S.t=8*3600}else{S.t0=0;S.t1=24*3600-600;S.t=12*3600}
  $('#tr').min=S.t0;$('#tr').max=S.t1;$('#tr').step=EXT[s]?EXT[s].step:s==='flood'?600:60;buildShots();$('#toast').innerHTML='';panel();legend();resetLog();drawChart();fly(EXT[s]?EXT[s].view:VIEW[s],dur);frame(true)}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)setScene(b.dataset.s)};
@@ -450,10 +450,10 @@ function flyV(v,dur=2.5){camera.lookAtTransform(C.Matrix4.IDENTITY);const tg=C.C
 function startShot(s){DIR.track=null;camera.lookAtTransform(C.Matrix4.IDENTITY);if(s.cap)caption(s.cap,s.sub);
  if(s.pick)s=Object.assign({},s,s.pick()||{});
  if(s.view)flyV(s.view,s.dur||2.5);
- if(s.follow||s.orbit){const tr={fn:s.follow,orbit:s.orbit,north:s.north,cp:s.view&&s.north?[s.view.lon,s.view.lat]:null,range:s.range||160,pitch:RAD(s.pitch||-20),h:null,t0:performance.now()+(s.view?(s.dur||2.5)*1000:0)};DIR.track=tr;
+ if(s.follow||s.orbit){const tr={fn:s.follow,orbit:s.orbit,north:s.north,cp:s.north?(DIR.cp||(s.view?[s.view.lon,s.view.lat]:null)):null,range:s.range||160,pitch:RAD(s.pitch||-20),h:null,t0:performance.now()+(s.view?(s.dur||2.5)*1000:0)};DIR.track=tr;
   if(!s.view){const r=s.follow?s.follow():null;const tgt=s.orbit||r;if(tgt){tr.h=s.orbit?RAD(s.orbit.head||0):r.head;const p=tgt.p;flyV({lon:p[0],lat:p[1],g:p[2],head:DEG(tr.h),pitch:DEG(tr.pitch),range:tr.range},1.8);tr.t0=performance.now()+1800}}}}
 function trackStep(dt){const tr=DIR.track;if(!tr||performance.now()<tr.t0)return;let p,h;
- if(tr.orbit){p=tr.orbit.p;if(tr.h==null)tr.h=RAD(tr.orbit.head||0);tr.h+=dt*RAD(tr.orbit.spd||4);h=tr.h}else if(tr.north){const r=tr.fn();if(!r)return;if(!tr.cp)tr.cp=[r.p[0],r.p[1]];const k=Math.min(1,dt*2.2);tr.cp=[tr.cp[0]+(r.p[0]-tr.cp[0])*k,tr.cp[1]+(r.p[1]-tr.cp[1])*k];p=[tr.cp[0],tr.cp[1],r.p[2]||0];h=0}
+ if(tr.orbit){p=tr.orbit.p;if(tr.h==null)tr.h=RAD(tr.orbit.head||0);tr.h+=dt*RAD(tr.orbit.spd||4);h=tr.h}else if(tr.north){const r=tr.fn();if(!r)return;if(!tr.cp)tr.cp=[r.p[0],r.p[1]];const k=Math.min(1,dt*2.2);tr.cp=[tr.cp[0]+(r.p[0]-tr.cp[0])*k,tr.cp[1]+(r.p[1]-tr.cp[1])*k];p=[tr.cp[0],tr.cp[1],r.p[2]||0];h=0;DIR.cp=tr.cp}
  else{const r=tr.fn();if(!r)return;p=r.p;if(tr.h==null)tr.h=r.head;tr.h=lerpAng(tr.h,r.head,Math.min(1,dt*1.6));h=tr.h}
  camera.lookAt(C.Cartesian3.fromDegrees(p[0],p[1],p[2]),new C.HeadingPitchRange(h,tr.pitch,tr.range));
  const cg=camera.positionCartographic,gh2=globe.getHeight(cg);if(gh2!=null&&cg.height-gh2<18)tr.pitch=Math.max(RAD(-70),tr.pitch-dt*.5)}
@@ -468,11 +468,15 @@ $('#dc').onclick=()=>setDir(!DIR.on);
 function topView(e,t){const a=vehAt(e.v,t);const r=a.seg&&a.seg.r;if(!r)return{lon:a.p[0],lat:a.p[1],head:0,pitch:-82,range:1800};
  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;r.c.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
  const span=Math.max((x1-x0)*88000,(y1-y0)*111000);return{lon:(x0+x1)/2,lat:(y0+y1)/2,head:0,pitch:-82,range:clamp(span*1.5,1500,7000)}}
+const autoFollow=()=>{const run=(x,dt=0)=>vehAt(x.v,S.t+dt).mv;let e=DIR.fe;
+ if(!e||!(run(e)||run(e,180))){const c=DIR.cp||T0P;let best=null,bd=1e18;vehEnts.forEach(x=>{if(!run(x))return;const a=vehAt(x.v,S.t).p,d=(a[0]-c[0])**2+(a[1]-c[1])**2;if(d<bd){bd=d;best=x}});if(best)DIR.fe=e=best}
+ if(e&&(run(e)||run(e,180))){const a=vehAt(e.v,S.t);return{p:a.p,head:0}}return{p:[T0P[0],T0P[1],0],head:0}};
+const followShot=()=>({follow:autoFollow,north:true,range:2600,pitch:-80,...(DIR.cp?{}:{view:{lon:T0P[0],lat:T0P[1],head:0,pitch:-80,range:2600},dur:2})});
 const topFollow=(e,t)=>{const a=vehAt(e.v,t);e.lastP=null;return{view:{lon:a.p[0],lat:a.p[1],head:0,pitch:-80,range:2400},dur:1.8,follow:vehFollow(e),north:true,range:2400,pitch:-80}};
 const vehFollow=e=>()=>{const a=vehAt(e.v,S.t);if(a.mv){e.lastH=Math.atan2((a.q[0]-a.p[0])*Math.cos(a.p[1]*Math.PI/180),a.q[1]-a.p[1]);e.lastP=a.p}return e.lastP?{p:e.lastP,head:e.lastH||0}:null};
 const moverFollow=m=>()=>({p:m.st.p,head:m.st.h});
 function drtShots(){const o=[{t:S.t0,view:{lon:128.256,lat:37.258,head:0,pitch:-80,range:10500},cap:'DRT 하루 운행',sub:'서부·남부 권역 마을회관 호출벨 → T0 대합실'}];
- const ks=[7.33,8.36,9.6,10.7,11.9,13.3,14.4,15.6,16.7,18.2];ks.forEach((h,k)=>o.push({t:H(h),pick:()=>{const mv=vehEnts.filter(e=>vehAt(e.v,H(h)+60).mv);const e=mv[k%Math.max(1,mv.length)];if(!e)return{view:{lon:T0P[0],lat:T0P[1],head:0,pitch:-80,range:2500},cap:`${hhmm(H(h))} · T0 대합실`,sub:'차량 대기 중'};const ld=vehAt(e.v,H(h)+60).load;return{...topFollow(e,H(h)),cap:`${hhmm(H(h))} · ${e.v.z} DRT`,sub:ld?`승객 ${ld}명 탑승`:'호출 회관으로 출발'}}}));return o}
+ const ks=[7.33,8.36,9.6,10.7,11.9,13.3,14.4,15.6,16.7,18.2];ks.forEach((h,k)=>o.push({t:H(h),pick:()=>{const mv=vehEnts.filter(e=>vehAt(e.v,H(h)+60).mv);const e=mv[k%Math.max(1,mv.length)];if(!e)return{...followShot(),cap:`${hhmm(H(h))} · T0 대합실`,sub:'차량 대기 중'};DIR.fe=e;const ld=vehAt(e.v,H(h)+60).load;return{...followShot(),cap:`${hhmm(H(h))} · ${e.v.z} DRT`,sub:ld?`승객 ${ld}명 탑승`:'호출 회관으로 출발'}}}));return o}
 function floodShots(){const o=[{t:0,view:{lon:128.268,lat:37.268,head:205,pitch:-30,range:3600},cap:'집중호우 · 주천강',sub:'200년 빈도 범람지도 기준'}];let seen={};FS.forEach((x,i)=>{const th=thrOf(x.L);if(th<=5&&!seen[th]){seen[th]=1;
   if(th===5)o.push({t:i*600,view:{lon:128.2745,lat:37.2668,head:230,pitch:-18,range:900},cap:`${hhmm(i*600)} · 강물이 둑 밖으로`,sub:'범람 5등급: 하천 바로 옆 저지대'});
   if(th===4)o.push({t:i*600,view:{lon:128.2705,lat:37.2705,head:170,pitch:-16,range:700},cap:`${hhmm(i*600)} · 주천리 쪽으로 번지는 물`,sub:'범람 4등급'});
@@ -498,7 +502,7 @@ function emerShots(){const hd=DEG(EM.roadHead);return[
  {t:ET.evDep+60,follow:moverFollow(EM.evM),range:150,pitch:-20,cap:'대합실로 대피',sub:'T0 대합실 = 임시 대피소'},
  {t:ET.contain,orbit:{p:[EM.fire[0],EM.fire[1],EM.fireG],head:DEG(EM.windH)+120,spd:4},range:900,pitch:-28,cap:`${hhmm(ET.contain)} · 주불 진화`,sub:'피해 면적 확정'}]}
 function opsShots(){const o=[];const cyc=[()=>({view:{lon:T0P[0],lat:T0P[1],g:P.T0.g,head:200,pitch:-22,range:700},cap:'T0 대합실 · 통합 플랫폼',sub:'DRT·센서·재난 정보가 모이는 곳'}),
- ()=>{const mv=vehEnts.find(e=>vehAt(e.v,S.t+60).mv);return mv?{...topFollow(mv,S.t),cap:`${mv.v.z} DRT 운행`}:{view:{lon:128.255,lat:37.255,head:0,pitch:-80,range:9000},cap:'DRT 대기'}},
+ ()=>{const mv=vehEnts.find(e=>vehAt(e.v,S.t+60).mv);return mv?{...followShot(),cap:`${mv.v.z} DRT 운행`}:{view:{lon:128.255,lat:37.255,head:0,pitch:-80,range:9000},cap:'DRT 대기'}},
  ()=>({orbit:{p:[P.S2.lon,P.S2.lat,P.S2.g+3],head:30,spd:5},range:260,pitch:-22,cap:'S2 신일리 밭 센서',sub:`토양수분 ${fmAt('S2',S.t).m}%`}),
  ()=>({view:{lon:128.2745,lat:37.2668,head:230,pitch:-20,range:1100},cap:'주천강 수위',sub:'평상시 · 범람 위험 없음'}),
  ()=>({orbit:{p:[P.S1.lon,P.S1.lat,P.S1.g+3],head:120,spd:5},range:260,pitch:-22,cap:'S1 용석리 밭 센서',sub:`토양수분 ${fmAt('S1',S.t).m}%`}),
