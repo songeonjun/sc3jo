@@ -140,13 +140,13 @@ function neonDot(col){if(neonCache[col])return neonCache[col];const c=document.c
  const gr=g.createRadialGradient(64,64,6,64,64,62);gr.addColorStop(0,col);gr.addColorStop(.35,col);gr.addColorStop(.36,'rgba(255,255,255,.95)');gr.addColorStop(.46,col);gr.addColorStop(1,'rgba(0,0,0,0)');
  g.globalAlpha=.55;g.fillStyle=gr;g.beginPath();g.arc(64,64,62,0,7);g.fill();g.globalAlpha=1;
  g.shadowColor=col;g.shadowBlur=18;g.beginPath();g.arc(64,64,22,0,7);g.fillStyle=col;g.fill();
- g.shadowBlur=0;g.lineWidth=5;g.strokeStyle='rgba(255,255,255,.95)';g.beginPath();g.arc(64,64,22,0,7);g.stroke();
+ g.shadowBlur=0;g.lineWidth=7;g.strokeStyle='#fff';g.beginPath();g.arc(64,64,24,0,7);g.stroke();g.lineWidth=3;g.strokeStyle='rgba(8,12,20,.85)';g.beginPath();g.arc(64,64,28.5,0,7);g.stroke();
  g.beginPath();g.arc(64,64,8,0,7);g.fillStyle='#fff';g.fill();return neonCache[col]=c}
 const vehEnts=[];
 function buildVehEnts(M){vehEnts.forEach(e=>{viewer.entities.remove(e.model);viewer.entities.remove(e.tr);viewer.entities.remove(e.glow)});vehEnts.length=0;
  M.vehs.forEach((v,i)=>{const key=v.z.startsWith('서부')?'west':'south';const st={pos:C.Cartesian3.fromDegrees(T0P[0],T0P[1],0),ori:C.Transforms.headingPitchRollQuaternion(C.Cartesian3.fromDegrees(T0P[0],T0P[1]),new C.HeadingPitchRoll(0,0,0)),pts:[]};
   const ph=i*1.7;const model=viewer.entities.add({position:new C.CallbackProperty(()=>st.pos,false),
-   billboard:{image:neonDot(v.col),width:44,height:44,scale:new C.CallbackProperty(()=>1+.14*Math.sin(performance.now()/260+ph),false),heightReference:C.HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY},
+   billboard:{image:neonDot(v.col),width:58,height:58,scale:new C.CallbackProperty(()=>1+.14*Math.sin(performance.now()/260+ph),false),heightReference:C.HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY},
    label:{...LBL,text:v.n+' DRT',font:'700 13px "Noto Sans KR"',fillColor:C.Color.fromCssColorString(v.col),pixelOffset:new C.Cartesian2(0,-22)},properties:{kind:'veh',i}});
   const pos=new C.CallbackProperty(()=>st.pts.length>1?st.pts:[st.pos,st.pos],false);
   const glow=viewer.entities.add({polyline:{positions:pos,width:16,arcType:C.ArcType.NONE,material:new C.PolylineGlowMaterialProperty({glowPower:.25,color:C.Color.fromCssColorString(v.col).withAlpha(.55)})}});
