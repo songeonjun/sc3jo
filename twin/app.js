@@ -380,7 +380,7 @@ const EM={};
  const ch=await gh(cand);let bi=0;ch.forEach((h,i)=>{if(h>ch[bi])bi=i});EM.fire=cand[bi];EM.fireG=ch[bi];
  const er=T.hallRoutes['금마2리마을회관'];EM.ev=await mkRoute(er.c,er.t,er.km);EM.evBack=revR(EM.ev);}
 const H=h=>h*3600;
-const ET={rock:H(14),detect:H(14)+25,close:H(14)+150,amb:H(14)+200,fire:H(14.5),fireDetect:H(14.5)+180,bcast:H(14.5)+300,evac:H(14.5)+420,contain:H(15.42)};
+const ET={rock:H(14),detect:H(14)+25,close:H(14)+150,amb:H(14)+200,fire:H(14.5)-600,fireDetect:H(14.5)-600+180,bcast:H(14.5)-600+300,evac:H(14.5)-600+420,contain:H(15.42)-600};
 ET.ambArr=ET.amb+Math.round(EM.amb.t*.72);ET.evArr=ET.evac+Math.round(EM.ev.t);ET.evDep=ET.evArr+300;ET.evBack=ET.evDep+Math.round(EM.ev.t);
 EM.windH=RAD(62);EM.wind=[Math.sin(EM.windH),Math.cos(EM.windH)];
 // rocks
@@ -395,10 +395,10 @@ EM.dust.modelMatrix=enuAt(EM.site,EM.siteG+3);
 EM.closeLine=viewer.entities.add({show:false,polyline:{positions:EM.close.c.map((c,i)=>cart(c,EM.close.h[i]+1.5)),width:14,arcType:C.ArcType.NONE,material:new C.PolylineGlowMaterialProperty({glowPower:.35,color:new C.CallbackProperty(()=>C.Color.fromCssColorString('#ff3b4e').withAlpha(.55+.4*Math.abs(Math.sin(performance.now()/300))),false)})}});
 EM.siteMark=viewer.entities.add({show:false,position:cart(EM.site,EM.siteG),billboard:{image:ALERT_RING,width:60,height:60,heightReference:C.HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY},label:{...LBL,text:'낙석 · 신일4리 가는 길',fillColor:C.Color.fromCssColorString('#ff8a95'),pixelOffset:new C.Cartesian2(0,-30)}});
 // 119 ambulance & evacuation van
-function mover(key,col,labelTxt){const st={pos:cart(T0P,P.T0.g),ori:C.Quaternion.IDENTITY,h:0,p:[T0P[0],T0P[1],P.T0.g]};const e=viewer.entities.add({show:false,position:new C.CallbackProperty(()=>st.pos,false),orientation:new C.CallbackProperty(()=>st.ori,false),model:{uri:MODELS[key],minimumPixelSize:30,maximumScale:40,heightReference:C.HeightReference.CLAMP_TO_GROUND,shadows:C.ShadowMode.DISABLED},label:{...LBL,text:labelTxt,font:'700 13px "Noto Sans KR"',fillColor:C.Color.fromCssColorString(col),pixelOffset:new C.Cartesian2(0,-34)}});
+function mover(key,col,labelTxt,neon){const st={pos:cart(T0P,P.T0.g),ori:C.Quaternion.IDENTITY,h:0,p:[T0P[0],T0P[1],P.T0.g]};const look=neon?{billboard:{image:neonDot(col),width:58,height:58,scale:new C.CallbackProperty(()=>1+.14*Math.sin(performance.now()/260),false),heightReference:C.HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY}}:{orientation:new C.CallbackProperty(()=>st.ori,false),model:{uri:MODELS[key],minimumPixelSize:30,maximumScale:40,heightReference:C.HeightReference.CLAMP_TO_GROUND,shadows:C.ShadowMode.DISABLED}};const e=viewer.entities.add({show:false,position:new C.CallbackProperty(()=>st.pos,false),...look,label:{...LBL,text:labelTxt,font:'700 13px "Noto Sans KR"',fillColor:C.Color.fromCssColorString(col),pixelOffset:new C.Cartesian2(0,neon?-22:-34)}});
  const tr=viewer.entities.add({show:false,polyline:{positions:new C.CallbackProperty(()=>st.trail&&st.trail.length>1?st.trail:[st.pos,st.pos],false),width:12,arcType:C.ArcType.NONE,material:new C.PolylineGlowMaterialProperty({glowPower:.25,color:C.Color.fromCssColorString(col).withAlpha(.7)})}});
  return{st,e,tr,set(r,f){const a=along(r,f),q=along(r,Math.min(1,f+.004));st.p=a;st.pos=C.Cartesian3.fromDegrees(a[0],a[1],0);if(f<1){st.h=headOf(a,q);st.ori=C.Transforms.headingPitchRollQuaternion(cart(a,a[2]),new C.HeadingPitchRoll(st.h-Math.PI/2,0,0))}const pts=[];const d=f*r.L;for(let i=0;i<r.c.length&&r.cum[i]<=d;i++)if(r.cum[i]>d-900)pts.push(cart(r.c[i],r.h[i]+2));pts.push(cart(a,a[2]+2));st.trail=pts},show(v){e.show=v;tr.show=v}}}
-EM.ambM=mover('amb','#ff5a6a','119 구급·구조');EM.evM=mover('west','#ff4fa3','대피 DRT');
+EM.ambM=mover('amb','#ff5a6a','119 구급·구조');EM.evM=mover('west','#ff4fa3','대피 DRT',true);
 EM.beacon=viewer.entities.add({show:false,position:new C.CallbackProperty(()=>C.Cartesian3.fromDegrees(EM.ambM.st.p[0],EM.ambM.st.p[1],3.2),false),point:{heightReference:C.HeightReference.RELATIVE_TO_GROUND,pixelSize:new C.CallbackProperty(()=>14+6*Math.abs(Math.sin(performance.now()/120)),false),color:new C.CallbackProperty(()=>Math.floor(performance.now()/250)%2?C.Color.fromCssColorString('#ff2d3d'):C.Color.fromCssColorString('#3d7bff'),false),disableDepthTestDistance:Number.POSITIVE_INFINITY}});
 // wildfire
 EM.burnR=0;EM.burnHier=null;
@@ -511,7 +511,7 @@ function emerShots(){const hd=DEG(EM.roadHead);return[
  {t:ET.close,view:{lon:EM.site[0],lat:EM.site[1],g:EM.siteG,head:hd,pitch:-35,range:420},cap:'14:02 · 도로 자동 통제',sub:'전광판·내비 통제 정보 송출'},
  {t:ET.amb+10,follow:moverFollow(EM.ambM),range:120,pitch:-17,cap:`${hhmm(ET.amb)} · 119 출동`,sub:`도착까지 약 ${Math.round((ET.ambArr-ET.amb)/60)}분`},
  {t:ET.ambArr,orbit:{p:[EM.site[0],EM.site[1],EM.siteG+3],head:hd+40,spd:6},range:160,pitch:-20,cap:`${hhmm(ET.ambArr)} · 현장 도착`,sub:'낙석 제거·부상자 확인'},
- {t:ET.fire-30,view:{lon:EM.fire[0],lat:EM.fire[1],g:EM.fireG,head:DEG(EM.windH)+180,pitch:-22,range:1300},cap:'14:30 · 금마2리 뒷산',sub:'산불감시 카메라 구역'},
+ {t:ET.fire-30,view:{lon:EM.fire[0],lat:EM.fire[1],g:EM.fireG,head:DEG(EM.windH)+180,pitch:-22,range:1300},cap:`${hhmm(ET.fire)} · 금마2리 뒷산`,sub:'산불감시 카메라 구역'},
  {t:ET.fireDetect,view:{lon:EM.fire[0],lat:EM.fire[1],g:EM.fireG,head:DEG(EM.windH)+150,pitch:-20,range:420},cap:`${hhmm(ET.fireDetect)} · 산불 감지`,sub:'바람 북동쪽으로 초속 4~5m'},
  {t:ET.evac+20,follow:moverFollow(EM.evM),range:140,pitch:-19,cap:`${hhmm(ET.evac)} · 대피 DRT 출발`,sub:'금마2리 마을회관 집결 주민 수송'},
  {t:ET.evArr,view:{lon:EM.hall[0],lat:EM.hall[1],head:DEG(headOf(EM.hall,EM.fire))+180,pitch:-14,range:520},cap:`${hhmm(ET.evArr)} · 회관 도착 · 탑승`,sub:'뒤로 보이는 연기'},
@@ -546,7 +546,7 @@ const EXT={
   frame:(on,t)=>farmFrame(on,t)},
  emer:{t0:H(13.9),t1:H(15.75),t:H(13.92),step:10,rate:t=>(t>=ET.rock-30&&t<ET.rock+70?4:t>=ET.amb&&t<ET.ambArr+20?12:t>=ET.fire-20&&t<ET.fireDetect+40?18:(t>=ET.evac&&t<ET.evArr+20)||(t>=ET.evDep&&t<ET.evBack)?20:60)*.6,
   view:{lon:(EM.site[0]+EM.fire[0])/2,lat:(EM.site[1]+EM.fire[1])/2,head:-20,pitch:-32,range:6500},
-  panel:()=>`<h1>산골 도로의 낙석, 마을 뒷산의 불</h1><p class="lede">신일4리로 가는 군도 절개면에서 낙석이 나고, 30분 뒤 금마2리 뒷산에 산불이 난다. 경사계·감시카메라가 먼저 알리고, 통제·출동·대피가 한 화면에서 돌아간다.</p><div id="k"></div><div class="fig"><svg id="ch"></svg></div><ul class="log" id="lg"></ul><p class="note">사고 위치·시각·바람은 가상 시나리오. 차량 경로는 도로명주소 도로망의 실제 길. 119 출발지는 주천 대합실 부근으로 가정. 산불은 실제 지형에서 회관 주변 가장 높은 비탈을 골랐다.</p>`,
+  panel:()=>`<h1>산골 도로의 낙석, 마을 뒷산의 불</h1><p class="lede">신일4리로 가는 군도 절개면에서 낙석이 나고, 20분 뒤 금마2리 뒷산에 산불이 난다. 경사계·감시카메라가 먼저 알리고, 통제·출동·대피가 한 화면에서 돌아간다.</p><div id="k"></div><div class="fig"><svg id="ch"></svg></div><ul class="log" id="lg"></ul><p class="note">사고 위치·시각·바람은 가상 시나리오. 차량 경로는 도로명주소 도로망의 실제 길. 119 출발지는 주천 대합실 부근으로 가정. 산불은 실제 지형에서 회관 주변 가장 높은 비탈을 골랐다.</p>`,
   legend:[['#ff3b4e','통제 구간',''],['#ff5a6a','119 구급·구조','dot'],['#ff4fa3','대피 DRT','dot'],['#2a1a12','산불 피해 면적',''],['#ff7a1a','불머리','']],
   kpi:t=>{const st=emStats(t);const ctl=t>=ET.close?`${Math.round((ET.close-ET.rock)/60*10)/10}분`:'–',arr=t>=ET.ambArr?`${Math.round((ET.ambArr-ET.amb)/60)}분`:t>=ET.amb?`${Math.max(0,Math.round((ET.ambArr-t)/60))}분 남음`:'–';
    return kp([[ctl,'낙석 → 도로 통제',''],[arr,'119 현장 도착',t>=ET.amb&&t<ET.ambArr?'warn':''],[st.area?st.area.toFixed(1)+'ha':'–','산불 피해 면적',st.area&&t<ET.contain?'alert':''],[t>=ET.evArr?'14명':t>=ET.bcast?'집결 중':'–','대피 주민 (가정)',t>=ET.bcast&&t<ET.evBack?'warn':'']])},
