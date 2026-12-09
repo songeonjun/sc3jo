@@ -478,14 +478,20 @@ const moverFollow=m=>()=>({p:m.st.p,head:m.st.h});
 function drtShots(){const o=[{t:S.t0,view:{lon:128.256,lat:37.258,head:0,pitch:-80,range:10500},cap:'DRT 하루 운행',sub:'서부·남부 권역 마을회관 호출벨 → T0 대합실'}];
  const ks=[7.33,8.36,9.6,10.7,11.9,13.3,14.4,15.6,16.7,18.2];ks.forEach((h,k)=>o.push({t:H(h),pick:()=>{const mv=vehEnts.filter(e=>vehAt(e.v,H(h)+60).mv);const e=mv[k%Math.max(1,mv.length)];if(!e)return{...followShot(),cap:`${hhmm(H(h))} · T0 대합실`,sub:'차량 대기 중'};DIR.fe=e;const ld=vehAt(e.v,H(h)+60).load;return{...followShot(),cap:`${hhmm(H(h))} · ${e.v.z} DRT`,sub:ld?`승객 ${ld}명 탑승`:'호출 회관으로 출발'}}}));return o}
 /* 침수 연출: 그 등급에서 새로 잠기는 건물이 모인 곳을 비춘다 */
-function floodFocus(test,fb){const pts=[];B.forEach((b,i)=>{if(b.f&&test(b.f))pts.push([C.Math.toDegrees(cents[i].longitude),C.Math.toDegrees(cents[i].latitude)])});
- if(pts.length<3)return fb;const mx=pts.reduce((a,p)=>a+p[0],0)/pts.length,my=pts.reduce((a,p)=>a+p[1],0)/pts.length;
- const d=pts.map(p=>Math.hypot((p[0]-mx)*88000,(p[1]-my)*111000)).sort((a,b)=>a-b);const sp=d[Math.floor(d.length*.8)]||200;
- return{lon:mx,lat:my,n:pts.length,range:clamp(sp*2.8,450,2600)}}
+function floodFocus(test,fb){let pts=[];B.forEach((b,i)=>{if(b.f&&test(b.f))pts.push([C.Math.toDegrees(cents[i].longitude),C.Math.toDegrees(cents[i].latitude)])});
+ if(pts.length<3)return fb;
+ /* 가장 빽빽하게 잠긴 곳(반경 450m 안 건물 수 최대)을 중심으로 */
+ const m=(a,b)=>Math.hypot((a[0]-b[0])*88000,(a[1]-b[1])*111000);let best=pts[0],bn=0;
+ const step=Math.max(1,Math.floor(pts.length/250));for(let i=0;i<pts.length;i+=step){let n=0;for(const q of pts)if(m(pts[i],q)<450)n++;if(n>bn){bn=n;best=pts[i]}}
+ const near=pts.filter(q=>m(best,q)<650);const mx=near.reduce((a,p)=>a+p[0],0)/near.length,my=near.reduce((a,p)=>a+p[1],0)/near.length;
+ const d=near.map(q=>m([mx,my],q)).sort((a,b)=>a-b);const sp=d[Math.floor(d.length*.85)]||150;
+ return{lon:mx,lat:my,n:pts.length,range:clamp(sp*3.2,450,1800)}}
+function waterFocus(k,fb){const ps=(T.flood[k]||[]).map(p=>p[0]).filter(o=>o&&o.length);if(!ps.length)return fb;
+ const big=ps.reduce((a,o)=>o.length>a.length?o:a);const mx=big.reduce((a,p)=>a+p[0],0)/big.length,my=big.reduce((a,p)=>a+p[1],0)/big.length;return{lon:mx,lat:my,range:900}}
 function floodShots(){const o=[{t:0,view:{lon:128.268,lat:37.268,head:205,pitch:-30,range:3600},cap:'집중호우 · 주천강',sub:'200년 빈도 범람지도 기준'}];let seen={};
  const FB={lon:128.2715,lat:37.2712,range:900};
  FS.forEach((x,i)=>{const th=thrOf(x.L);if(th<=5&&!seen[th]){seen[th]=1;const t=i*600;
-  const nw=floodFocus(f=>f===th,null),all=floodFocus(f=>f>=th,FB),fc=nw||all;
+  const nw=floodFocus(f=>f===th,null),all=floodFocus(f=>f>=th,null)||waterFocus(String(th),FB),fc=nw||all;
   const v=(head,pitch)=>({lon:fc.lon,lat:fc.lat,head,pitch,range:fc.range});
   if(th===5)o.push({t,view:v(200,-38),cap:`${hhmm(t)} · 강물이 둑 밖으로`,sub:`범람 5등급 · 하천 옆 저지대 ${fc.n||''}${fc.n?'동 잠김':''}`});
   else if(th===4)o.push({t,view:v(185,-36),cap:`${hhmm(t)} · 주천리 쪽으로 번지는 물`,sub:`범람 4등급 · 새로 잠기는 건물 ${fc.n||0}동`});
