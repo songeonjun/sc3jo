@@ -508,7 +508,7 @@ function farmShots(){const s1=P.S1,s2=P.S2;const o=[{t:H(4.5),view:{lon:128.262,
 function emerShots(){const hd=DEG(EM.roadHead);return[
  {t:H(13.92),view:{lon:EM.site[0],lat:EM.site[1],g:EM.siteG,head:hd+90*EM.side,pitch:-24,range:900},cap:'14:00 직전 · 신일4리 가는 길',sub:'급경사 절개면 옆 군도'},
  {t:ET.rock-20,view:{lon:EM.site[0],lat:EM.site[1],g:EM.siteG+4,head:hd-90*EM.side+25,pitch:-18,range:170},dur:2,cap:'14:00 · 낙석 발생',sub:'비탈면 경사계가 움직임을 감지'},
- {t:ET.close,view:{lon:EM.site[0],lat:EM.site[1],g:EM.siteG,head:hd,pitch:-35,range:420},cap:'14:02 · 도로 자동 통제',sub:'전광판·내비 통제 정보 송출'},
+ {t:ET.close,view:{lon:EM.site[0],lat:EM.site[1],g:EM.siteG+4,head:hd-90*EM.side+25,pitch:-20,range:260},dur:3,cap:'14:02 · 도로 자동 통제',sub:'전광판·내비 통제 정보 송출'},
  {t:ET.amb+10,follow:moverFollow(EM.ambM),range:120,pitch:-17,cap:`${hhmm(ET.amb)} · 119 출동`,sub:`도착까지 약 ${Math.round((ET.ambArr-ET.amb)/60)}분`},
  {t:ET.ambArr,orbit:{p:[EM.site[0],EM.site[1],EM.siteG+3],head:hd+40,spd:6},range:160,pitch:-20,cap:`${hhmm(ET.ambArr)} · 현장 도착`,sub:'낙석 제거·부상자 확인'},
  {t:ET.fire-30,view:{lon:EM.fire[0],lat:EM.fire[1],g:EM.fireG,head:DEG(EM.windH)+180,pitch:-22,range:1300},cap:`${hhmm(ET.fire)} · 금마2리 뒷산`,sub:'산불감시 카메라 구역'},
